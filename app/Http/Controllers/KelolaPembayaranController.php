@@ -25,12 +25,22 @@ class KelolaPembayaranController extends Controller
             $q->whereIn('kos_id', $kosIds);
         })->with(['sewa.penyewa', 'sewa.kamar', 'sewa.kos']);
 
-        // Ringkasan statistik
-        $totalPembayaran = (clone $baseQuery)->count();
-        $totalPending = (clone $baseQuery)->where('status', 'pending')->count();
-        $totalDiverifikasi = (clone $baseQuery)->where('status', 'diverifikasi')->count();
-        $totalDitolak = (clone $baseQuery)->where('status', 'ditolak')->count();
-        $totalNominalMasuk = (clone $baseQuery)->where('status', 'diverifikasi')->sum('jumlah');
+        // Ringkasan statistik dalam satu query
+        $stats = Pembayaran::whereHas('sewa', function ($q) use ($kosIds) {
+            $q->whereIn('kos_id', $kosIds);
+        })->selectRaw("
+            COUNT(*) as total,
+            COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) as pending,
+            COALESCE(SUM(CASE WHEN status = 'diverifikasi' THEN 1 ELSE 0 END), 0) as diverifikasi,
+            COALESCE(SUM(CASE WHEN status = 'ditolak' THEN 1 ELSE 0 END), 0) as ditolak,
+            COALESCE(SUM(CASE WHEN status = 'diverifikasi' THEN jumlah ELSE 0 END), 0) as nominal
+        ")->first();
+
+        $totalPembayaran = (int) ($stats->total ?? 0);
+        $totalPending = (int) ($stats->pending ?? 0);
+        $totalDiverifikasi = (int) ($stats->diverifikasi ?? 0);
+        $totalDitolak = (int) ($stats->ditolak ?? 0);
+        $totalNominalMasuk = (int) ($stats->nominal ?? 0);
 
         // Query dengan filter
         $query = clone $baseQuery;
@@ -44,6 +54,10 @@ class KelolaPembayaranController extends Controller
             $query->whereHas('sewa', function ($q) use ($kosId) {
                 $q->where('kos_id', $kosId);
             });
+        }
+
+        if ($request->filled('metode')) {
+            $query->where('metode_pembayaran', $request->input('metode'));
         }
 
         if ($request->filled('q')) {
@@ -73,6 +87,21 @@ class KelolaPembayaranController extends Controller
     }
 
     /**
+     * Tampilkan halaman kwitansi resmi pembayaran untuk pemilik kos.
+     */
+    public function kwitansi(Pembayaran $pembayaran): View
+    {
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+
+        $this->ensurePembayaranBelongsToUser($pembayaran, $user->id);
+
+        $pembayaran->loadMissing(['sewa.penyewa', 'sewa.kamar.kos.pemilik']);
+
+        return view('pembayaran.kwitansi', compact('pembayaran'));
+    }
+
+    /**
      * Konfirmasi dan verifikasi pembayaran penyewa.
      */
     public function verifikasi(Pembayaran $pembayaran): RedirectResponse
@@ -88,11 +117,15 @@ class KelolaPembayaranController extends Controller
 
         $pembayaran->update(['status' => 'diverifikasi']);
 
+        if ($pembayaran->sewa && $pembayaran->sewa->kamar && $pembayaran->sewa->kamar->status !== 'terisi') {
+            $pembayaran->sewa->kamar->update(['status' => 'terisi']);
+        }
+
         $namaPenyewa = $pembayaran->sewa->penyewa->name ?? 'Penyewa';
         $nominal = number_format($pembayaran->jumlah, 0, ',', '.');
 
         return redirect()->back()
-            ->with('success', "Pembayaran sebesar Rp {$nominal} dari {$namaPenyewa} berhasil diverifikasi!");
+            ->with('success', "Pembayaran {$pembayaran->kode_invoice} sebesar Rp {$nominal} dari {$namaPenyewa} berhasil diverifikasi!");
     }
 
     /**

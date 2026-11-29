@@ -6,6 +6,7 @@ use App\Models\Kamar;
 use App\Models\Kos;
 use App\Models\Pembayaran;
 use App\Models\Sewa;
+use App\Models\Ulasan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,11 +24,12 @@ class PemilikController extends Controller
 
         $daftarKos = $user->kos()->with('kamars')->get();
         $kosIds = $daftarKos->pluck('id');
+        $semuaKamar = $daftarKos->flatMap->kamars;
 
         $totalKos = $daftarKos->count();
-        $totalKamar = Kamar::whereIn('kos_id', $kosIds)->count();
-        $kamarTersedia = Kamar::whereIn('kos_id', $kosIds)->where('status', 'tersedia')->count();
-        $kamarTerisi = Kamar::whereIn('kos_id', $kosIds)->where('status', 'terisi')->count();
+        $totalKamar = $semuaKamar->count();
+        $kamarTersedia = $semuaKamar->where('status', 'tersedia')->count();
+        $kamarTerisi = $semuaKamar->where('status', 'terisi')->count();
 
         $kamarTerbaru = Kamar::whereIn('kos_id', $kosIds)
             ->with('kos')
@@ -46,6 +48,9 @@ class PemilikController extends Controller
             $q->whereIn('kos_id', $kosIds);
         })->where('status', 'pending')->count();
 
+        $totalUlasan = Ulasan::whereIn('kos_id', $kosIds)->count();
+        $rataRataRating = $totalUlasan > 0 ? round(Ulasan::whereIn('kos_id', $kosIds)->avg('rating'), 1) : 0;
+
         return view('pemilik.dashboard', compact(
             'daftarKos',
             'totalKos',
@@ -55,7 +60,9 @@ class PemilikController extends Controller
             'kamarTerbaru',
             'sewaPendingCount',
             'sewaTerbaru',
-            'pembayaranPendingCount'
+            'pembayaranPendingCount',
+            'totalUlasan',
+            'rataRataRating'
         ));
     }
 
@@ -70,17 +77,23 @@ class PemilikController extends Controller
             'tipe_kos' => 'required|in:putra,putri,campur',
             'deskripsi' => 'nullable|string|max:1000',
             'foto' => 'nullable|url|max:255',
+            'foto_file' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
         /** @var \App\Models\User $user */
         $user = Auth::user();
+
+        $fotoPath = $validated['foto'] ?? null;
+        if ($request->hasFile('foto_file')) {
+            $fotoPath = $request->file('foto_file')->store('foto_kos', 'public');
+        }
 
         $user->kos()->create([
             'nama_kos' => $validated['nama_kos'],
             'alamat' => $validated['alamat'],
             'tipe_kos' => $validated['tipe_kos'],
             'deskripsi' => $validated['deskripsi'] ?? null,
-            'foto' => $validated['foto'] ?? null,
+            'foto' => $fotoPath,
         ]);
 
         return redirect()->back()->with('success', 'Kos berhasil didaftarkan! Sekarang Anda dapat menambahkan kamar.');

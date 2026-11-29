@@ -1,39 +1,54 @@
 <?php
 
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\KelolaKamarController;
 use App\Http\Controllers\KelolaKosController;
 use App\Http\Controllers\KelolaPembayaranController;
 use App\Http\Controllers\KelolaPenyewaanController;
+use App\Http\Controllers\KelolaUlasanController;
 use App\Http\Controllers\PemilikController;
 use App\Http\Controllers\PenyewaController;
 use App\Http\Controllers\UlasanKosController;
 use Illuminate\Support\Facades\Auth;
+use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
-Route::redirect('/', '/login');
+Route::get('/', [PenyewaController::class, 'landing'])->name('landing');
+Route::get('/cari-kos', [PenyewaController::class, 'cariKos'])->name('kos.cari');
+Route::get('/detail-kos/{kosId}', [PenyewaController::class, 'detailKos'])->name('kos.detail');
 
-// Login
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
+Route::post('/logout', [AuthController::class, 'logout']);
+Route::get('/logout', fn () => redirect('/login'));
+Route::get('/auth/session-check', [AuthController::class, 'sessionCheck'])->name('auth.session-check');
 
-// Logout
-Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth');
+Route::middleware('auth')->group(function () {
+    Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profil', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profil/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+});
 
-// registr
 Route::get('/register', [AuthController::class, 'showRegister']);
 Route::post('/register', [AuthController::class, 'register']);
 
-// Dashboard Admin
-Route::get('/admin/dashboard', function () {
-    if (Auth::user()->role != 'admin') {
-        abort(403);
-    }
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
 
-    return view('admin.dashboard');
-})->middleware('auth');
+    Route::get('/users', [AdminController::class, 'users'])->name('users.index');
+    Route::post('/users', [AdminController::class, 'storeUser'])->name('users.store');
+    Route::put('/users/{user}', [AdminController::class, 'updateUser'])->name('users.update');
+    Route::delete('/users/{user}', [AdminController::class, 'destroyUser'])->name('users.destroy');
 
-// Pemilik Routes
+    Route::get('/kos', [AdminController::class, 'kos'])->name('kos.index');
+    Route::delete('/kos/{kos}', [AdminController::class, 'destroyKos'])->name('kos.destroy');
+
+    Route::get('/transaksi', [AdminController::class, 'transaksi'])->name('transaksi.index');
+    Route::get('/pembayaran/{pembayaran}/kwitansi', [AdminController::class, 'kwitansi'])->name('pembayaran.kwitansi');
+    Route::delete('/ulasan/{ulasan}', [AdminController::class, 'destroyUlasan'])->name('ulasan.destroy');
+});
+
 Route::middleware(['auth', 'role:pemilik'])->prefix('pemilik')->name('pemilik.')->group(function () {
     Route::get('/dashboard', [PemilikController::class, 'dashboard'])->name('dashboard');
 
@@ -54,43 +69,36 @@ Route::middleware(['auth', 'role:pemilik'])->prefix('pemilik')->name('pemilik.')
     Route::delete('/kelola-kamar/{kamar}', [KelolaKamarController::class, 'destroy'])->name('kelola-kamar.destroy');
     Route::patch('/kelola-kamar/{kamar}/toggle-status', [KelolaKamarController::class, 'toggleStatus'])->name('kelola-kamar.toggle-status');
 
-    // Daftar & Kelola Penyewaan
     Route::get('/penyewaan', [KelolaPenyewaanController::class, 'index'])->name('penyewaan.index');
     Route::patch('/penyewaan/{sewa}/setujui', [KelolaPenyewaanController::class, 'setujui'])->name('penyewaan.setujui');
     Route::patch('/penyewaan/{sewa}/tolak', [KelolaPenyewaanController::class, 'tolak'])->name('penyewaan.tolak');
     Route::patch('/penyewaan/{sewa}/selesai', [KelolaPenyewaanController::class, 'selesai'])->name('penyewaan.selesai');
 
-    // Konfirmasi Pembayaran
     Route::get('/pembayaran', [KelolaPembayaranController::class, 'index'])->name('pembayaran.index');
+    Route::get('/pembayaran/{pembayaran}/kwitansi', [KelolaPembayaranController::class, 'kwitansi'])->name('pembayaran.kwitansi');
     Route::patch('/pembayaran/{pembayaran}/verifikasi', [KelolaPembayaranController::class, 'verifikasi'])->name('pembayaran.verifikasi');
     Route::patch('/pembayaran/{pembayaran}/tolak', [KelolaPembayaranController::class, 'tolak'])->name('pembayaran.tolak');
 
-    // Ulasan Kos
-    Route::get('/ulasan', [UlasanKosController::class, 'index'])->name('ulasan.index');
+    Route::get('/ulasan', [KelolaUlasanController::class, 'index'])->name('ulasan.index');
 
-    // Quick Store Kos (jika pemilik baru belum punya kos)
     Route::post('/kos/quick-store', [PemilikController::class, 'quickStoreKos'])->name('kos.quick-store');
 });
 
-// Penyewa Routes
 Route::middleware(['auth', 'role:penyewa'])->prefix('penyewa')->group(function () {
     Route::get('/dashboard', [PenyewaController::class, 'dashboard']);
     Route::get('/cari-kos', [PenyewaController::class, 'cariKos']);
     Route::get('/detail-kos/{kosId}', [PenyewaController::class, 'detailKos']);
 
-    // Pengajuan Sewa
     Route::get('/pengajuan-sewa/{kamarId}', [PenyewaController::class, 'formPengajuanSewa']);
     Route::post('/pengajuan-sewa', [PenyewaController::class, 'ajukanSewa']);
 
-    // Pembayaran
-    Route::get('/pembayaran', [PenyewaController::class, 'daftarPembayaran']);
-    Route::get('/pembayaran/{sewaId}', [PenyewaController::class, 'formPembayaran']);
-    Route::post('/pembayaran', [PenyewaController::class, 'bayar']);
+    Route::get('/pembayaran', [PenyewaController::class, 'daftarPembayaran'])->name('penyewa.pembayaran.index');
+    Route::get('/pembayaran/{pembayaranId}/kwitansi', [PenyewaController::class, 'kwitansiPembayaran'])->name('penyewa.pembayaran.kwitansi');
+    Route::get('/pembayaran/{sewaId}', [PenyewaController::class, 'formPembayaran'])->name('penyewa.pembayaran.create');
+    Route::post('/pembayaran', [PenyewaController::class, 'bayar'])->name('penyewa.pembayaran.store');
 
-    // Riwayat Sewa
     Route::get('/riwayat-sewa', [PenyewaController::class, 'riwayatSewa']);
 
-    // Ulasan
     Route::get('/ulasan/{sewaId}', [PenyewaController::class, 'formUlasan']);
     Route::post('/ulasan', [PenyewaController::class, 'simpanUlasan']);
 });
