@@ -3,11 +3,14 @@
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\KelolaKamarController;
+use App\Http\Controllers\KelolaKosController;
 use App\Http\Controllers\KelolaPembayaranController;
 use App\Http\Controllers\KelolaPenyewaanController;
 use App\Http\Controllers\KelolaUlasanController;
 use App\Http\Controllers\PemilikController;
 use App\Http\Controllers\PenyewaController;
+use App\Http\Controllers\UlasanKosController;
+use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -49,6 +52,15 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 Route::middleware(['auth', 'role:pemilik'])->prefix('pemilik')->name('pemilik.')->group(function () {
     Route::get('/dashboard', [PemilikController::class, 'dashboard'])->name('dashboard');
 
+    // Kelola data kos
+    Route::get('/kelola-kos', [KelolaKosController::class, 'index'])->name('kelola-kos.index');
+    Route::get('/kelola-kos/create', [KelolaKosController::class, 'create'])->name('kelola-kos.create');
+    Route::post('/kelola-kos', [KelolaKosController::class, 'store'])->name('kelola-kos.store');
+    Route::get('/kelola-kos/{kos}/edit', [KelolaKosController::class, 'edit'])->name('kelola-kos.edit');
+    Route::put('/kelola-kos/{kos}', [KelolaKosController::class, 'update'])->name('kelola-kos.update');
+    Route::delete('/kelola-kos/{kos}', [KelolaKosController::class, 'destroy'])->name('kelola-kos.destroy');
+
+    // Kelola Kamar Kos
     Route::get('/kelola-kamar', [KelolaKamarController::class, 'index'])->name('kelola-kamar.index');
     Route::get('/kelola-kamar/create', [KelolaKamarController::class, 'create'])->name('kelola-kamar.create');
     Route::post('/kelola-kamar', [KelolaKamarController::class, 'store'])->name('kelola-kamar.store');
