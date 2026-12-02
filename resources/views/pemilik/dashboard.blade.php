@@ -12,6 +12,9 @@
             <p class="nk-page-subtitle">Ringkasan operasional properti kos, tingkat hunian kamar, dan antrean verifikasi penyewa.</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('pemilik.kelola-kos.index') }}" class="btn-nk-secondary">
+                Kelola Kos
+            </a>
             <a href="{{ route('pemilik.ulasan.index') }}" class="btn-nk-secondary">
                 Ulasan Kos
             </a>
@@ -177,8 +180,10 @@
         <div class="col-lg-4">
             <div class="nk-card">
                 <div class="nk-card-header">
-                    <h2 class="nk-card-title">Properti Kos Saya</h2>
-                    <span class="small font-mono text-secondary">{{ $daftarKos->count() }} lokasi</span>
+                    <h2 class="nk-card-title">Properti Kos Saya ({{ $daftarKos->count() }})</h2>
+                    <a href="{{ route('pemilik.kelola-kos.index') }}" class="small fw-semibold text-decoration-none" style="color: var(--nk-blue);">
+                        Kelola Kos
+                    </a>
                 </div>
                 <div class="p-3 d-flex flex-column gap-2">
                     @forelse($daftarKos as $kos)

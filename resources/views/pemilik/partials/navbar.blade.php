@@ -20,6 +20,12 @@
                         </a>
                     </li>
                     <li>
+                        <a class="nk-nav-link {{ request()->routeIs('pemilik.kelola-kos.*') ? 'active' : '' }}"
+                           href="{{ route('pemilik.kelola-kos.index') }}">
+                            Kelola Kos
+                        </a>
+                    </li>
+                    <li>
                         <a class="nk-nav-link {{ request()->routeIs('pemilik.kelola-kamar.*') ? 'active' : '' }}"
                            href="{{ route('pemilik.kelola-kamar.index') }}">
                             Kelola Kamar
@@ -82,6 +88,10 @@
             <li>
                 <a class="nk-nav-link {{ request()->routeIs('pemilik.dashboard') ? 'active' : '' }}"
                    href="{{ route('pemilik.dashboard') }}">Ringkasan</a>
+            </li>
+            <li>
+                <a class="nk-nav-link {{ request()->routeIs('pemilik.kelola-kos.*') ? 'active' : '' }}"
+                   href="{{ route('pemilik.kelola-kos.index') }}">Kelola Kos</a>
             </li>
             <li>
                 <a class="nk-nav-link {{ request()->routeIs('pemilik.kelola-kamar.*') ? 'active' : '' }}"
