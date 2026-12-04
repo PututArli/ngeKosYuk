@@ -32,8 +32,21 @@
         </div>
     @endif
 
-    @if($sewaPending > 0 || $pembayaranPending > 0)
+    @if($sewaPending > 0 || $pembayaranPending > 0 || ($totalBlacklisted ?? 0) > 0)
         <div class="row g-3 mb-4">
+            @if(($totalBlacklisted ?? 0) > 0)
+                <div class="col-12">
+                    <div class="nk-banner nk-banner-danger">
+                        <div>
+                            <strong class="d-block small" style="color: var(--nk-rose-ink);">{{ $totalBlacklisted }} Properti Kos Sedang Diblacklist</strong>
+                            <span class="small text-secondary">Properti tersebut disembunyikan dari katalog publik dan tidak dapat menerima pengajuan sewa baru hingga dipulihkan.</span>
+                        </div>
+                        <a href="{{ route('admin.kos.index', ['status' => 'blacklist']) }}" class="btn-nk-danger-outline py-1 px-3 small">
+                            Tinjau Daftar Blacklist
+                        </a>
+                    </div>
+                </div>
+            @endif
             @if($sewaPending > 0)
                 <div class="col-md-6">
                     <div class="nk-banner">
@@ -77,6 +90,9 @@
             <div class="nk-metric-value">{{ $totalKos }} <span class="fs-6 fw-normal text-secondary">kos</span></div>
             <div class="nk-metric-sub">
                 <span class="font-mono">{{ $totalKamar }}</span> kamar (<span class="font-mono">{{ $kamarTersedia }}</span> tersedia, <span class="font-mono">{{ $kamarTerisi }}</span> terisi)
+                @if(($totalBlacklisted ?? 0) > 0)
+                    &middot; <span class="font-mono fw-semibold" style="color: var(--nk-rose-ink);">{{ $totalBlacklisted }} blacklist</span>
+                @endif
             </div>
         </div>
         <div class="nk-metric-cell">

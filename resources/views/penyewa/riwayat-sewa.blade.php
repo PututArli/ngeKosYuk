@@ -45,7 +45,7 @@
             <div class="nk-card p-4">
                 <div class="row align-items-center g-3">
                     <div class="col-lg-5">
-                        <div class="d-flex align-items-center gap-2 mb-1">
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                             @if($sewa->status === 'pending')
                                 <span class="nk-badge nk-badge-warning">Menunggu Konfirmasi</span>
                             @elseif($sewa->status === 'disetujui')
@@ -54,6 +54,10 @@
                                 <span class="nk-badge nk-badge-danger">Ditolak</span>
                             @else
                                 <span class="nk-badge nk-badge-neutral">Selesai</span>
+                            @endif
+
+                            @if($sewa->kamar->kos->is_blacklisted)
+                                <span class="nk-badge nk-badge-danger">Properti Dinonaktifkan Admin</span>
                             @endif
 
                             <span class="font-mono small text-secondary">
@@ -97,11 +101,19 @@
                             </a>
                         @endif
 
-                        <a href="{{ url('/penyewa/detail-kos/' . $sewa->kamar->kos_id) }}" class="btn-nk-secondary py-1 px-3 small">
-                            Detail Kos
-                        </a>
+                        @if(! $sewa->kamar->kos->is_blacklisted)
+                            <a href="{{ url('/penyewa/detail-kos/' . $sewa->kamar->kos_id) }}" class="btn-nk-secondary py-1 px-3 small">
+                                Detail Kos
+                            </a>
+                        @endif
                     </div>
                 </div>
+
+                @if($sewa->kamar->kos->is_blacklisted)
+                    <div class="mt-3 nk-blacklist-panel small" role="status">
+                        Properti kos ini sedang dinonaktifkan sementara oleh admin. Riwayat kontrak dan akses pembayaran Anda tetap terjaga.
+                    </div>
+                @endif
 
                 @if($sewa->catatan)
                     <div class="mt-3 pt-2 border-top small text-secondary">

@@ -61,7 +61,7 @@
             <select id="kos_id" name="kos_id" class="form-select" required>
                 @foreach($daftarKos as $kos)
                     <option value="{{ $kos->id }}" {{ old('kos_id', $kamar->kos_id) == $kos->id ? 'selected' : '' }}>
-                        {{ $kos->nama_kos }} ({{ ucfirst($kos->tipe_kos) }})
+                        {{ $kos->nama_kos }} ({{ ucfirst($kos->tipe_kos) }}){{ $kos->is_blacklisted ? ' [Diblacklist]' : '' }}
                     </option>
                 @endforeach
             </select>

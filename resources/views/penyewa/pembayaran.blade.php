@@ -71,9 +71,12 @@
                     @endphp
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 p-3 rounded-2 border" style="background-color: var(--nk-bg);">
                         <div>
-                            <div class="d-flex align-items-center gap-2 mb-1">
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                                 <strong class="small">{{ $kontrak->kamar->kos->nama_kos }}</strong>
                                 <span class="font-mono small text-secondary">Kamar #{{ $kontrak->kamar->nomor_kamar }}</span>
+                                @if($kontrak->kamar->kos->is_blacklisted)
+                                    <span class="nk-badge nk-badge-danger">Properti Dinonaktifkan</span>
+                                @endif
                             </div>
                             <span class="small text-secondary">
                                 Periode {{ $start->format('d M Y') }} s/d {{ $end->format('d M Y') }} ({{ $durasiBulan }} bln)
@@ -123,7 +126,12 @@
                             <tr>
                                 <td class="font-mono fw-semibold">{{ $bayar->kode_invoice }}</td>
                                 <td>
-                                    <div class="fw-semibold">{{ $bayar->sewa->kamar->kos->nama_kos }}</div>
+                                    <div class="fw-semibold">
+                                        {{ $bayar->sewa->kamar->kos->nama_kos }}
+                                        @if($bayar->sewa->kamar->kos->is_blacklisted)
+                                            <span class="nk-badge nk-badge-danger ms-1">Dinonaktifkan</span>
+                                        @endif
+                                    </div>
                                     <div class="small text-secondary font-mono">Kamar #{{ $bayar->sewa->kamar->nomor_kamar }}</div>
                                 </td>
                                 <td class="font-mono small">

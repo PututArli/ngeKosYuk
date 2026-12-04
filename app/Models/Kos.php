@@ -25,6 +25,10 @@ class Kos extends Model
         'deskripsi',
         'tipe_kos',
         'foto',
+        'is_blacklisted',
+        'alasan_blacklist',
+        'blacklisted_at',
+        'blacklisted_by',
     ];
 
     /**
@@ -34,12 +38,27 @@ class Kos extends Model
     {
         return [
             'tipe_kos' => 'string',
+            'is_blacklisted' => 'boolean',
+            'blacklisted_at' => 'datetime',
         ];
     }
 
-    /**
-     * Pemilik kos.
-     */
+    public function scopeTidakDiblacklist($query)
+    {
+        return $query->where('is_blacklisted', false);
+    }
+
+    public function scopeDiblacklist($query)
+    {
+        return $query->where('is_blacklisted', true);
+    }
+
+    public function blacklistedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'blacklisted_by');
+    }
+
+
     public function pemilik(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');

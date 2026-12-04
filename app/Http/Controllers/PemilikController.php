@@ -23,6 +23,7 @@ class PemilikController extends Controller
         $user = Auth::user();
 
         $daftarKos = $user->kos()->with('kamars')->get();
+        $kosBlacklisted = $daftarKos->where('is_blacklisted', true)->values();
         $kosIds = $daftarKos->pluck('id');
         $semuaKamar = $daftarKos->flatMap->kamars;
 
@@ -53,6 +54,7 @@ class PemilikController extends Controller
 
         return view('pemilik.dashboard', compact(
             'daftarKos',
+            'kosBlacklisted',
             'totalKos',
             'totalKamar',
             'kamarTersedia',

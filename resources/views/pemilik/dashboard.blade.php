@@ -47,8 +47,25 @@
     @endif
 
     {{-- Actionable Notification Banners --}}
-    @if($sewaPendingCount > 0 || $pembayaranPendingCount > 0)
+    @if($sewaPendingCount > 0 || $pembayaranPendingCount > 0 || (isset($kosBlacklisted) && $kosBlacklisted->count() > 0))
         <div class="row g-3 mb-4">
+            @if(isset($kosBlacklisted) && $kosBlacklisted->count() > 0)
+                <div class="col-12">
+                    <div class="nk-banner nk-banner-danger" role="alert">
+                        <div>
+                            <strong class="d-block small" style="color: var(--nk-rose-ink);">
+                                {{ $kosBlacklisted->count() }} Properti Kos Anda Sedang Diblacklist Admin
+                            </strong>
+                            <span class="small text-secondary">
+                                {{ $kosBlacklisted->pluck('nama_kos')->implode(', ') }} disembunyikan dari katalog dan tidak dapat menerima persetujuan sewa baru hingga dipulihkan admin.
+                            </span>
+                        </div>
+                        <a href="{{ route('pemilik.kelola-kos.index') }}" class="btn-nk-danger-outline py-1 px-3 small">
+                            Lihat Alasan &amp; Kelola Kos
+                        </a>
+                    </div>
+                </div>
+            @endif
             @if($sewaPendingCount > 0)
                 <div class="col-md-6">
                     <div class="nk-banner">
@@ -149,7 +166,12 @@
                                 @foreach($kamarTerbaru as $kamar)
                                     <tr>
                                         <td class="font-mono fw-semibold">Kamar {{ $kamar->nomor_kamar }}</td>
-                                        <td>{{ $kamar->kos->nama_kos }}</td>
+                                        <td>
+                                            <div>{{ $kamar->kos->nama_kos }}</div>
+                                            @if($kamar->kos->is_blacklisted)
+                                                <span class="nk-badge nk-badge-danger mt-1">Kos Diblacklist</span>
+                                            @endif
+                                        </td>
                                         <td class="font-mono">Rp {{ number_format($kamar->harga_per_bulan, 0, ',', '.') }}</td>
                                         <td>
                                             @if($kamar->status === 'tersedia')
@@ -187,12 +209,22 @@
                 </div>
                 <div class="p-3 d-flex flex-column gap-2">
                     @forelse($daftarKos as $kos)
-                        <div class="p-3 rounded-2 border" style="background-color: var(--nk-bg);">
+                        <div class="p-3 rounded-2 border" style="background-color: {{ $kos->is_blacklisted ? 'var(--nk-row-danger-bg)' : 'var(--nk-bg)' }}; {{ $kos->is_blacklisted ? 'border-color: var(--nk-rose-border) !important;' : '' }}">
                             <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
                                 <strong class="small">{{ $kos->nama_kos }}</strong>
-                                <span class="nk-badge nk-badge-info">{{ ucfirst($kos->tipe_kos) }}</span>
+                                <div class="d-flex flex-wrap gap-1 justify-content-end">
+                                    @if($kos->is_blacklisted)
+                                        <span class="nk-badge nk-badge-danger">Diblacklist</span>
+                                    @endif
+                                    <span class="nk-badge nk-badge-info">{{ ucfirst($kos->tipe_kos) }}</span>
+                                </div>
                             </div>
                             <p class="small text-secondary mb-2">{{ $kos->alamat }}</p>
+                            @if($kos->is_blacklisted && $kos->alasan_blacklist)
+                                <p class="small mb-2" style="color: var(--nk-rose-ink);">
+                                    <strong>Alasan:</strong> {{ \Illuminate\Support\Str::limit($kos->alasan_blacklist, 90) }}
+                                </p>
+                            @endif
                             <div class="small font-mono text-secondary">
                                 Total: <strong>{{ $kos->kamars->count() }}</strong> kamar
                             </div>
