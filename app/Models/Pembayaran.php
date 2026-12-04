@@ -18,7 +18,9 @@ class Pembayaran extends Model
      */
     protected $fillable = [
         'sewa_id',
+        'voucher_id',
         'jumlah',
+        'diskon',
         'metode_pembayaran',
         'bukti_pembayaran',
         'status',
@@ -33,6 +35,7 @@ class Pembayaran extends Model
     {
         return [
             'jumlah' => 'integer',
+            'diskon' => 'integer',
             'tanggal_bayar' => 'date',
             'metode_pembayaran' => 'string',
             'status' => 'string',
@@ -48,6 +51,13 @@ class Pembayaran extends Model
     }
 
     /**
+     * Voucher yang digunakan pada pembayaran ini.
+     */
+    public function voucher(): BelongsTo
+    {
+        return $this->belongsTo(Voucher::class);
+    }
+     /**
      * Ringkasan statistik pembayaran berdasarkan status dan total nominal diverifikasi.
      *
      * @return array{total: int, pending: int, diverifikasi: int, ditolak: int, nominal: int}

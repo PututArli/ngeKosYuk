@@ -8,6 +8,7 @@ use App\Models\Pembayaran;
 use App\Models\Sewa;
 use App\Models\Ulasan;
 use App\Models\User;
+use App\Models\Voucher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -350,6 +351,98 @@ class AdminController extends Controller
             ->with('success', 'Ulasan penghuni telah dihapus oleh moderator Admin.');
     }
 
+    public function vouchers(): View
+    {
+        $vouchers = Voucher::latest()->get();
+
+        return view('admin.vouchers.index', compact('vouchers'));
+    }
+
+    public function storeVoucher(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'kode' => ['required', 'string', 'max:30', 'alpha_dash'],
+            'tipe_diskon' => ['required', Rule::in(['persen', 'nominal'])],
+            'nilai_diskon' => ['required', 'integer', 'min:1'],
+            'tanggal_berakhir' => ['nullable', 'date'],
+        ]);
+
+        if ($validated['tipe_diskon'] === 'persen' && $validated['nilai_diskon'] > 100) {
+            return back()->withInput()->withErrors(['nilai_diskon' => 'Diskon persentase maksimal 100%.']);
+        }
+
+        $kode = strtoupper(trim($validated['kode']));
+
+        if (Voucher::where('kode', $kode)->exists()) {
+            return back()->withInput()->withErrors(['kode' => "Kode voucher {$kode} sudah ada."]);
+        }
+
+        Voucher::create([
+            'kode' => $kode,
+            'tipe_diskon' => $validated['tipe_diskon'],
+            'nilai_diskon' => (int) $validated['nilai_diskon'],
+            'tanggal_berakhir' => $validated['tanggal_berakhir'] ?? null,
+            'aktif' => true,
+        ]);
+
+        return redirect()->route('admin.vouchers.index')
+            ->with('success', "Voucher {$kode} berhasil dibuat.");
+    }
+
+    public function toggleVoucher(string $kode): RedirectResponse
+    {
+        $target = strtoupper($kode);
+        $voucher = Voucher::where('kode', $target)->first();
+
+        if (! $voucher) {
+            return redirect()->route('admin.vouchers.index')->with('error', 'Voucher tidak ditemukan.');
+        }
+
+        $voucher->update(['aktif' => ! $voucher->aktif]);
+
+        return redirect()->route('admin.vouchers.index')->with('success', "Status voucher {$target} diperbarui.");
+    }
+
+    public function destroyVoucher(string $kode): RedirectResponse
+    {
+        $target = strtoupper($kode);
+        Voucher::where('kode', $target)->delete();
+
+        return redirect()->route('admin.vouchers.index')->with('success', "Voucher {$target} berhasil dihapus.");
+    }
+
+    /**
+     * @return array{valid: bool, message: string, voucher_id: ?int, diskon: int, total_akhir: int}
+     */
+    public static function evaluateVoucher(string $kode, int $jumlah): array
+    {
+        $voucher = Voucher::where('kode', strtoupper(trim($kode)))->first();
+
+        if (! $voucher) {
+            return ['valid' => false, 'message' => 'Kode voucher tidak ditemukan.', 'voucher_id' => null, 'diskon' => 0, 'total_akhir' => $jumlah];
+        }
+
+        if (! $voucher->aktif) {
+            return ['valid' => false, 'message' => 'Voucher sedang nonaktif.', 'voucher_id' => null, 'diskon' => 0, 'total_akhir' => $jumlah];
+        }
+
+        if ($voucher->tanggal_berakhir && now()->toDateString() > $voucher->tanggal_berakhir->toDateString()) {
+            return ['valid' => false, 'message' => 'Voucher sudah kedaluwarsa.', 'voucher_id' => null, 'diskon' => 0, 'total_akhir' => $jumlah];
+        }
+
+        $diskon = $voucher->tipe_diskon === 'persen'
+            ? (int) floor($jumlah * $voucher->nilai_diskon / 100)
+            : (int) $voucher->nilai_diskon;
+
+        $diskon = max(0, min($diskon, max(0, $jumlah - 1)));
+
+        return [
+            'valid' => true,
+            'message' => 'Voucher berhasil diterapkan.',
+            'voucher_id' => $voucher->id,
+            'diskon' => $diskon,
+            'total_akhir' => max(1, $jumlah - $diskon),
+        ];
     public function blacklistKos(Request $request, Kos $kos): RedirectResponse
     {
         if ($kos->is_blacklisted) {

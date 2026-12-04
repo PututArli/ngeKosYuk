@@ -1,3 +1,4 @@
+
 <?php
 
 use App\Http\Controllers\AdminController;
@@ -49,6 +50,11 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/transaksi', [AdminController::class, 'transaksi'])->name('transaksi.index');
     Route::get('/pembayaran/{pembayaran}/kwitansi', [AdminController::class, 'kwitansi'])->name('pembayaran.kwitansi');
     Route::delete('/ulasan/{ulasan}', [AdminController::class, 'destroyUlasan'])->name('ulasan.destroy');
+
+    Route::get('/vouchers', [AdminController::class, 'vouchers'])->name('vouchers.index');
+    Route::post('/vouchers', [AdminController::class, 'storeVoucher'])->name('vouchers.store');
+    Route::patch('/vouchers/{kode}/toggle', [AdminController::class, 'toggleVoucher'])->name('vouchers.toggle');
+    Route::delete('/vouchers/{kode}', [AdminController::class, 'destroyVoucher'])->name('vouchers.destroy');
 });
 
 Route::middleware(['auth', 'role:pemilik'])->prefix('pemilik')->name('pemilik.')->group(function () {
@@ -97,6 +103,7 @@ Route::middleware(['auth', 'role:penyewa'])->prefix('penyewa')->group(function (
     Route::get('/pembayaran', [PenyewaController::class, 'daftarPembayaran'])->name('penyewa.pembayaran.index');
     Route::get('/pembayaran/{pembayaranId}/kwitansi', [PenyewaController::class, 'kwitansiPembayaran'])->name('penyewa.pembayaran.kwitansi');
     Route::get('/pembayaran/{sewaId}', [PenyewaController::class, 'formPembayaran'])->name('penyewa.pembayaran.create');
+    Route::post('/pembayaran/cek-voucher', [PenyewaController::class, 'cekVoucher'])->name('penyewa.pembayaran.cek-voucher');
     Route::post('/pembayaran', [PenyewaController::class, 'bayar'])->name('penyewa.pembayaran.store');
 
     Route::get('/riwayat-sewa', [PenyewaController::class, 'riwayatSewa']);

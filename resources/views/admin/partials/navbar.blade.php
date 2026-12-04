@@ -37,6 +37,12 @@
                             Sewa &amp; Pembayaran
                         </a>
                     </li>
+                    <li>
+                        <a class="nk-nav-link {{ request()->routeIs('admin.vouchers.*') ? 'active' : '' }}"
+                           href="{{ route('admin.vouchers.index') }}">
+                            Voucher
+                        </a>
+                    </li>
                 </ul>
             </div>
 
@@ -68,6 +74,10 @@
             <li>
                 <a class="nk-nav-link {{ request()->routeIs('admin.transaksi.*') ? 'active' : '' }}"
                    href="{{ route('admin.transaksi.index') }}">Transaksi</a>
+            </li>
+            <li>
+                <a class="nk-nav-link {{ request()->routeIs('admin.vouchers.*') ? 'active' : '' }}"
+                   href="{{ route('admin.vouchers.index') }}">Voucher</a>
             </li>
             <li>
                 <a class="nk-nav-link {{ request()->routeIs('profile.*') ? 'active' : '' }}"
