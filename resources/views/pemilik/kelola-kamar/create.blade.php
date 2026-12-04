@@ -54,7 +54,7 @@
                 <option value="">-- Pilih Properti Kos --</option>
                 @foreach($daftarKos as $kos)
                     <option value="{{ $kos->id }}" {{ old('kos_id') == $kos->id ? 'selected' : '' }}>
-                        {{ $kos->nama_kos }} ({{ ucfirst($kos->tipe_kos) }})
+                        {{ $kos->nama_kos }} ({{ ucfirst($kos->tipe_kos) }}){{ $kos->is_blacklisted ? ' [Diblacklist]' : '' }}
                     </option>
                 @endforeach
             </select>

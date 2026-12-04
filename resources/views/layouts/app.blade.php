@@ -94,6 +94,10 @@
             --nk-amber-ink: #92400E;
             --nk-rose-bg: #FFE4E6;
             --nk-rose-ink: #9F1239;
+            --nk-rose-border: #FECDD3;
+            --nk-danger-btn: #B91C1C;
+            --nk-danger-btn-hover: #991B1B;
+            --nk-row-danger-bg: #FFF1F2;
         }
 
         [data-theme="dark"] {
@@ -122,6 +126,10 @@
             --nk-amber-ink: #FCD34D;
             --nk-rose-bg: #4C0519;
             --nk-rose-ink: #FDA4AF;
+            --nk-rose-border: #881337;
+            --nk-danger-btn: #DC2626;
+            --nk-danger-btn-hover: #B91C1C;
+            --nk-row-danger-bg: #260B15;
         }
 
         /* Suppress component hover transitions during theme switches so all surfaces repaint in one frame. */
@@ -156,8 +164,12 @@
         }
 
         /* Accessible Focus & Interactive Affordance */
-        a, button, [role="button"], input[type="submit"], input[type="button"], input[type="checkbox"], input[type="radio"], select, label[for] {
+        a[href], button:not(:disabled), [role="button"], input[type="submit"]:not(:disabled), input[type="button"]:not(:disabled), input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled), select:not(:disabled), label[for] {
             cursor: pointer;
+        }
+
+        button:disabled, [aria-disabled="true"], input:disabled, select:disabled, textarea:disabled {
+            cursor: not-allowed;
         }
 
         :focus-visible {
@@ -222,6 +234,13 @@
             justify-content: space-between;
             gap: 1rem;
             flex-wrap: nowrap;
+        }
+
+        @media (max-width: 575.98px) {
+            .nk-navbar-row {
+                flex-wrap: wrap;
+                gap: 0.5rem;
+            }
         }
 
         .nk-navbar-actions {
@@ -482,6 +501,57 @@
             color: #FFFFFF;
         }
 
+        .btn-nk-danger {
+            background-color: var(--nk-danger-btn);
+            color: #FFFFFF;
+            border: 1px solid var(--nk-danger-btn);
+            font-weight: 600;
+            font-size: 0.875rem;
+            padding: 0.55rem 1.1rem;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            text-decoration: none;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .btn-nk-danger:hover, .btn-nk-danger:focus {
+            background-color: var(--nk-danger-btn-hover);
+            border-color: var(--nk-danger-btn-hover);
+            color: #FFFFFF;
+        }
+
+        .btn-nk-danger:disabled,
+        .btn-nk-primary:disabled,
+        .btn-nk-secondary:disabled,
+        .btn-nk-teal:disabled {
+            opacity: 0.55;
+        }
+
+        .btn-nk-danger-outline {
+            background-color: var(--nk-surface);
+            color: var(--nk-rose-ink);
+            border: 1px solid var(--nk-rose-border);
+            font-weight: 600;
+            font-size: 0.875rem;
+            padding: 0.55rem 1rem;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            text-decoration: none;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .btn-nk-danger-outline:hover, .btn-nk-danger-outline:focus {
+            background-color: var(--nk-rose-bg);
+            border-color: var(--nk-rose-ink);
+            color: var(--nk-rose-ink);
+        }
+
         .nk-theme-toggle {
             display: inline-flex;
             align-items: center;
@@ -613,6 +683,49 @@
 
         .nk-table tbody tr:hover {
             background-color: var(--nk-surface-subtle);
+        }
+
+        .nk-table tbody tr.nk-row-blacklisted td:first-child {
+            box-shadow: inset 3px 0 0 var(--nk-rose-ink);
+        }
+
+        .nk-table tbody tr.nk-row-blacklisted {
+            background-color: var(--nk-row-danger-bg);
+        }
+
+        .nk-table tbody tr.nk-row-blacklisted:hover {
+            background-color: var(--nk-rose-bg);
+        }
+
+        .nk-blacklist-panel {
+            background-color: var(--nk-rose-bg);
+            color: var(--nk-rose-ink);
+            border: 1px solid var(--nk-rose-border);
+            border-left: 4px solid var(--nk-rose-ink);
+            border-radius: 8px;
+            padding: 0.75rem 0.9rem;
+        }
+
+        .nk-banner-danger {
+            border-left-color: var(--nk-rose-ink);
+            background-color: var(--nk-row-danger-bg);
+            border-color: var(--nk-rose-border);
+        }
+
+        .nk-reason-chip {
+            font-size: 0.78rem;
+            padding: 0.35rem 0.65rem;
+            border-radius: 6px;
+            border: 1px solid var(--nk-border-strong);
+            background-color: var(--nk-bg);
+            color: var(--nk-ink);
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .nk-reason-chip:hover {
+            border-color: var(--nk-rose-ink);
+            background-color: var(--nk-rose-bg);
+            color: var(--nk-rose-ink);
         }
 
         /* Form Controls */

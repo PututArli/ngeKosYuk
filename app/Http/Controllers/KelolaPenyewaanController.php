@@ -88,6 +88,11 @@ class KelolaPenyewaanController extends Controller
 
         $this->ensureSewaBelongsToUser($sewa, $user->id);
 
+        if ($sewa->kos && $sewa->kos->is_blacklisted) {
+            return redirect()->back()
+                ->with('error', "Pengajuan sewa tidak dapat disetujui karena properti {$sewa->kos->nama_kos} sedang diblacklist oleh admin.");
+        }
+
         if ($sewa->status !== 'pending') {
             return redirect()->back()->with('error', 'Hanya pengajuan dengan status Menunggu yang dapat disetujui.');
         }

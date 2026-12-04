@@ -129,7 +129,12 @@
                                     <div class="small text-secondary font-mono">{{ $sewa->penyewa->nomor_hp ?? $sewa->penyewa->email }}</div>
                                 </td>
                                 <td>
-                                    <div class="fw-semibold">{{ $sewa->kamar->kos->nama_kos }}</div>
+                                    <div class="fw-semibold">
+                                        {{ $sewa->kamar->kos->nama_kos }}
+                                        @if($sewa->kamar->kos->is_blacklisted)
+                                            <span class="nk-badge nk-badge-danger ms-1">Kos Diblacklist</span>
+                                        @endif
+                                    </div>
                                     <div class="small text-secondary font-mono">
                                         Kamar {{ $sewa->kamar->nomor_kamar }} &middot; Rp {{ number_format($sewa->kamar->harga_per_bulan, 0, ',', '.') }}/bln
                                     </div>
@@ -157,15 +162,24 @@
                                 <td class="text-end">
                                     <div class="d-inline-flex flex-wrap justify-content-end gap-1">
                                         @if($sewa->status === 'pending')
-                                            <form action="{{ route('pemilik.penyewaan.setujui', $sewa->id) }}" method="POST">
-                                                @csrf
-                                                @method('PATCH')
-                                                <button type="submit" class="btn-nk-primary py-1 px-2 small">
-                                                    Setujui
+                                            @if($sewa->kamar->kos->is_blacklisted)
+                                                <button type="button"
+                                                        class="btn-nk-secondary py-1 px-2 small"
+                                                        disabled
+                                                        title="Tidak dapat menyetujui sewa karena properti kos sedang diblacklist admin">
+                                                    Setujui (Diblokir)
                                                 </button>
-                                            </form>
+                                            @else
+                                                <form action="{{ route('pemilik.penyewaan.setujui', $sewa->id) }}" method="POST">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <button type="submit" class="btn-nk-primary py-1 px-2 small">
+                                                        Setujui
+                                                    </button>
+                                                </form>
+                                            @endif
                                             <button type="button"
-                                                    class="btn-nk-secondary py-1 px-2 small text-danger"
+                                                    class="btn-nk-danger-outline py-1 px-2 small"
                                                     data-bs-toggle="modal"
                                                     data-bs-target="#modalTolakSewa{{ $sewa->id }}">
                                                 Tolak

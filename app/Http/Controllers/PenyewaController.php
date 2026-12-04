@@ -19,7 +19,7 @@ class PenyewaController extends Controller
     public function landing()
     {
         $rekomendasiKos = Schema::hasTable('kos')
-            ? Kos::with(['kamars', 'ulasans'])->latest()->paginate(6)
+            ? Kos::with(['kamars', 'ulasans'])->tidakDiblacklist()->latest()->paginate(6)
             : collect();
 
         return view('landing', compact('rekomendasiKos'));
@@ -33,6 +33,7 @@ class PenyewaController extends Controller
         $rekomendasiKos = Kos::with(['kamars' => function ($query) {
             $query->where('status', 'tersedia');
         }, 'ulasans'])
+            ->tidakDiblacklist()
             ->whereHas('kamars', function ($query) {
                 $query->where('status', 'tersedia');
             })
@@ -49,7 +50,7 @@ class PenyewaController extends Controller
      */
     public function cariKos(Request $request)
     {
-        $query = Kos::with(['kamars', 'ulasans']);
+        $query = Kos::with(['kamars', 'ulasans'])->tidakDiblacklist();
 
         // Filter berdasarkan lokasi (pencarian di nama_kos dan alamat)
         if ($request->filled('lokasi')) {
@@ -114,7 +115,7 @@ class PenyewaController extends Controller
             'pemilik',
             'user',
             'ulasans.penyewa',
-        ])->findOrFail($kosId);
+        ])->tidakDiblacklist()->findOrFail($kosId);
 
         $kamarTersedia = $kos->kamars->where('status', 'tersedia');
         $rataRating = $kos->ulasans->avg('rating');
@@ -131,7 +132,10 @@ class PenyewaController extends Controller
      */
     public function formPengajuanSewa(int $kamarId)
     {
-        $kamar = Kamar::with('kos')->where('status', 'tersedia')->findOrFail($kamarId);
+        $kamar = Kamar::with('kos')
+            ->where('status', 'tersedia')
+            ->whereHas('kos', fn ($q) => $q->tidakDiblacklist())
+            ->findOrFail($kamarId);
 
         return view('penyewa.pengajuan-sewa', compact('kamar'));
     }
@@ -151,6 +155,7 @@ class PenyewaController extends Controller
         // Pastikan kamar masih tersedia
         $kamar = Kamar::where('id', $validated['kamar_id'])
             ->where('status', 'tersedia')
+            ->whereHas('kos', fn ($q) => $q->tidakDiblacklist())
             ->firstOrFail();
 
         Sewa::create([
