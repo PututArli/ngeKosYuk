@@ -2,42 +2,32 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\AuthorizesPemilikResource;
 use App\Models\Kamar;
-use App\Models\Kos;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class KelolaKamarController extends Controller
 {
+    use AuthorizesPemilikResource;
+
     /**
      * Tampilkan daftar kamar yang dikelola oleh pemilik kos.
      */
     public function index(Request $request): View
     {
-        /** @var \App\Models\User $user */
-        $user = Auth::user();
-
-        $daftarKos = $user->kos()->get();
+        $daftarKos = $this->currentUser()->kos()->get();
         $kosIds = $daftarKos->pluck('id');
 
         $baseQuery = Kamar::whereIn('kos_id', $kosIds)->with('kos');
 
-        // Ringkasan statistik keseluruhan kamar milik pemilik kos dalam satu query
-        $stats = Kamar::whereIn('kos_id', $kosIds)
-            ->selectRaw("
-                COUNT(*) as total,
-                COALESCE(SUM(CASE WHEN status = 'tersedia' THEN 1 ELSE 0 END), 0) as tersedia,
-                COALESCE(SUM(CASE WHEN status = 'terisi' THEN 1 ELSE 0 END), 0) as terisi
-            ")
-            ->first();
-
-        $totalKamar = (int) ($stats->total ?? 0);
-        $totalTersedia = (int) ($stats->tersedia ?? 0);
-        $totalTerisi = (int) ($stats->terisi ?? 0);
+        $stats = Kamar::ringkasanStatus(Kamar::whereIn('kos_id', $kosIds));
+        $totalKamar = $stats['total'];
+        $totalTersedia = $stats['tersedia'];
+        $totalTerisi = $stats['terisi'];
 
         // Query dengan filter untuk tampilan tabel
         $query = clone $baseQuery;
@@ -74,9 +64,7 @@ class KelolaKamarController extends Controller
      */
     public function create(): View
     {
-        /** @var \App\Models\User $user */
-        $user = Auth::user();
-        $daftarKos = $user->kos()->get();
+        $daftarKos = $this->currentUser()->kos()->get();
 
         return view('pemilik.kelola-kamar.create', compact('daftarKos'));
     }
@@ -86,8 +74,7 @@ class KelolaKamarController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        /** @var \App\Models\User $user */
-        $user = Auth::user();
+        $user = $this->currentUser();
 
         $validated = $request->validate([
             'kos_id' => [
@@ -143,12 +130,9 @@ class KelolaKamarController extends Controller
      */
     public function edit(Kamar $kamar): View
     {
-        /** @var \App\Models\User $user */
-        $user = Auth::user();
+        $this->ensureKamarBelongsToUser($kamar);
 
-        $this->ensureKamarBelongsToUser($kamar, $user->id);
-
-        $daftarKos = $user->kos()->get();
+        $daftarKos = $this->currentUser()->kos()->get();
 
         return view('pemilik.kelola-kamar.edit', compact('kamar', 'daftarKos'));
     }
@@ -158,10 +142,9 @@ class KelolaKamarController extends Controller
      */
     public function update(Request $request, Kamar $kamar): RedirectResponse
     {
-        /** @var \App\Models\User $user */
-        $user = Auth::user();
+        $user = $this->currentUser();
 
-        $this->ensureKamarBelongsToUser($kamar, $user->id);
+        $this->ensureKamarBelongsToUser($kamar);
 
         $validated = $request->validate([
             'kos_id' => [
@@ -185,10 +168,7 @@ class KelolaKamarController extends Controller
      */
     public function destroy(Kamar $kamar): RedirectResponse
     {
-        /** @var \App\Models\User $user */
-        $user = Auth::user();
-
-        $this->ensureKamarBelongsToUser($kamar, $user->id);
+        $this->ensureKamarBelongsToUser($kamar);
 
         $hasActiveSewa = $kamar->sewas()
             ->whereIn('status', ['pending', 'disetujui'])
@@ -211,10 +191,7 @@ class KelolaKamarController extends Controller
      */
     public function toggleStatus(Kamar $kamar): RedirectResponse
     {
-        /** @var \App\Models\User $user */
-        $user = Auth::user();
-
-        $this->ensureKamarBelongsToUser($kamar, $user->id);
+        $this->ensureKamarBelongsToUser($kamar);
 
         $statusBaru = $kamar->status === 'tersedia' ? 'terisi' : 'tersedia';
         $kamar->update(['status' => $statusBaru]);
@@ -226,13 +203,11 @@ class KelolaKamarController extends Controller
     /**
      * Pastikan kamar yang dikelola adalah milik pemilik kos saat ini.
      */
-    private function ensureKamarBelongsToUser(Kamar $kamar, int $userId): void
+    private function ensureKamarBelongsToUser(Kamar $kamar): void
     {
         $kamar->loadMissing('kos');
 
-        if (! $kamar->kos || $kamar->kos->user_id !== $userId) {
-            abort(403, 'Anda tidak memiliki hak akses untuk mengelola kamar ini.');
-        }
+        $this->ensureOwnedKos($kamar->kos, 'Anda tidak memiliki hak akses untuk mengelola kamar ini.');
     }
 
     /**

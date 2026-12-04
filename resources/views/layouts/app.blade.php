@@ -277,61 +277,96 @@
             font-weight: 600;
         }
 
-        /* Navbar Account Pill */
+        /* Minimalist Navbar Profile Button */
         .nk-user-pill {
             display: inline-flex;
             align-items: center;
-            gap: 0.55rem;
-            padding: 0.3rem 0.65rem 0.3rem 0.35rem;
-            border: 1px solid var(--nk-border);
-            border-radius: 8px;
-            background-color: var(--nk-bg);
+            justify-content: center;
+            gap: 0.5rem;
+            height: 38px;
+            padding: 0 0.7rem 0 0.375rem;
+            border: 1px solid var(--nk-border-strong);
+            border-radius: 10px;
+            background-color: var(--nk-surface);
             text-decoration: none;
             color: var(--nk-ink);
-            transition: border-color 0.15s ease, background-color 0.15s ease;
+            transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.15s ease;
         }
 
-        .nk-user-pill:hover, .nk-user-pill.active {
+        .nk-user-pill:hover {
             border-color: var(--nk-blue);
-            background-color: var(--nk-blue-soft);
+            background-color: var(--nk-surface-subtle);
             color: var(--nk-ink);
+        }
+
+        .nk-user-pill:active {
+            transform: scale(0.97);
+        }
+
+        .nk-user-pill.active {
+            border-color: var(--nk-blue-border);
+            background-color: var(--nk-blue-soft);
+            color: var(--nk-blue);
         }
 
         .nk-user-avatar {
-            width: 28px;
-            height: 28px;
-            border-radius: 6px;
-            background-color: var(--nk-blue-soft);
-            color: var(--nk-blue);
-            border: 1px solid var(--nk-blue-border);
+            width: 26px;
+            height: 26px;
+            border-radius: 999px;
+            background-color: #E2E8F0;
+            color: #0F172A;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            font-size: 0.72rem;
+            font-size: 0.7rem;
             font-weight: 700;
+            letter-spacing: 0.02em;
             flex-shrink: 0;
+            transition: background-color 0.18s ease, color 0.18s ease;
         }
 
-        .nk-user-info {
-            display: flex;
-            flex-direction: column;
-            line-height: 1.15;
+        [data-theme="dark"] .nk-user-avatar {
+            background-color: #1E293B;
+            color: #F8FAFC;
+        }
+
+        .nk-user-pill.active .nk-user-avatar {
+            background-color: var(--nk-blue-btn);
+            color: #FFFFFF;
         }
 
         .nk-user-name {
-            font-size: 0.8rem;
-            font-weight: 600;
-            color: var(--nk-ink);
-            max-width: 140px;
+            font-size: 0.825rem;
+            font-weight: 500;
+            color: inherit;
+            max-width: 132px;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+            line-height: 1;
         }
 
-        .nk-user-sub {
-            font-size: 0.7rem;
+        .nk-user-pill.active .nk-user-name {
             font-weight: 600;
-            color: var(--nk-blue);
+        }
+
+        @media (max-width: 575.98px) {
+            .nk-user-pill {
+                width: 38px;
+                padding: 0;
+            }
+        }
+
+        @media (pointer: coarse) {
+            .nk-user-pill {
+                height: 44px;
+            }
+        }
+
+        @media (pointer: coarse) and (max-width: 575.98px) {
+            .nk-user-pill {
+                width: 44px;
+            }
         }
 
         /* Structural Page Header */
@@ -791,6 +826,22 @@
             border-color: var(--nk-rose-ink);
             background-color: var(--nk-rose-bg);
             color: var(--nk-rose-ink);
+        }
+
+        .facility-chip-btn {
+            font-size: 0.78rem;
+            padding: 0.3rem 0.65rem;
+            border-radius: 6px;
+            border: 1px solid var(--nk-border-strong);
+            background-color: var(--nk-bg);
+            color: var(--nk-ink);
+            transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .facility-chip-btn:hover {
+            border-color: var(--nk-blue);
+            color: var(--nk-blue);
+            background-color: var(--nk-blue-soft);
         }
 
         /* Form Controls */

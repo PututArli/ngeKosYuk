@@ -2,21 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\AuthorizesPemilikResource;
 use App\Models\Kos;
-use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class KelolaKosController extends Controller
 {
+    use AuthorizesPemilikResource;
+
     public function index(): View
     {
-        /** @var User $user */
-        $user = Auth::user();
-
-        $kos = $user->kos()
+        $kos = $this->currentUser()->kos()
             ->withCount(['kamars', 'ulasans'])
             ->withAvg('ulasans', 'rating')
             ->latest()
@@ -32,9 +30,7 @@ class KelolaKosController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        /** @var User $user */
-        $user = Auth::user();
-        $user->kos()->create($this->validateKos($request));
+        $this->currentUser()->kos()->create($this->validateKos($request));
 
         return redirect()->route('pemilik.kelola-kos.index')
             ->with('success', 'Data kos berhasil ditambahkan.');
@@ -87,11 +83,6 @@ class KelolaKosController extends Controller
 
     private function ensureKosBelongsToUser(Kos $kos): void
     {
-        /** @var User $user */
-        $user = Auth::user();
-
-        if ($kos->user_id !== $user->id) {
-            abort(403, 'Anda tidak memiliki hak akses untuk mengelola kos ini.');
-        }
+        $this->ensureOwnedKos($kos, 'Anda tidak memiliki hak akses untuk mengelola kos ini.');
     }
 }

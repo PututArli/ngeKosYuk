@@ -34,31 +34,18 @@ class AdminController extends Controller
         $totalKos = Kos::count();
         $totalBlacklisted = Kos::diblacklist()->count();
 
-        $kamarStats = Kamar::selectRaw("
-            COUNT(*) as total,
-            COALESCE(SUM(CASE WHEN status = 'tersedia' THEN 1 ELSE 0 END), 0) as tersedia,
-            COALESCE(SUM(CASE WHEN status = 'terisi' THEN 1 ELSE 0 END), 0) as terisi
-        ")->first();
+        $kamarStats = Kamar::ringkasanStatus();
+        $totalKamar = $kamarStats['total'];
+        $kamarTersedia = $kamarStats['tersedia'];
+        $kamarTerisi = $kamarStats['terisi'];
 
-        $totalKamar = (int) ($kamarStats->total ?? 0);
-        $kamarTersedia = (int) ($kamarStats->tersedia ?? 0);
-        $kamarTerisi = (int) ($kamarStats->terisi ?? 0);
+        $sewaStats = Sewa::ringkasanStatus();
+        $sewaAktif = $sewaStats['disetujui'];
+        $sewaPending = $sewaStats['pending'];
 
-        $sewaStats = Sewa::selectRaw("
-            COALESCE(SUM(CASE WHEN status = 'disetujui' THEN 1 ELSE 0 END), 0) as aktif,
-            COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) as pending
-        ")->first();
-
-        $sewaAktif = (int) ($sewaStats->aktif ?? 0);
-        $sewaPending = (int) ($sewaStats->pending ?? 0);
-
-        $bayarStats = Pembayaran::selectRaw("
-            COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) as pending,
-            COALESCE(SUM(CASE WHEN status = 'diverifikasi' THEN jumlah ELSE 0 END), 0) as pendapatan
-        ")->first();
-
-        $pembayaranPending = (int) ($bayarStats->pending ?? 0);
-        $totalPendapatanPlatform = (int) ($bayarStats->pendapatan ?? 0);
+        $bayarStats = Pembayaran::ringkasanStatus();
+        $pembayaranPending = $bayarStats['pending'];
+        $totalPendapatanPlatform = $bayarStats['nominal'];
 
         $sewaTerbaru = Sewa::with(['penyewa', 'kamar.kos'])
             ->latest()
@@ -207,15 +194,10 @@ class AdminController extends Controller
         $totalBlacklisted = Kos::diblacklist()->count();
         $totalKosAktif = $totalKos - $totalBlacklisted;
 
-        $kamarStats = Kamar::selectRaw("
-            COUNT(*) as total,
-            COALESCE(SUM(CASE WHEN status = 'tersedia' THEN 1 ELSE 0 END), 0) as tersedia,
-            COALESCE(SUM(CASE WHEN status = 'terisi' THEN 1 ELSE 0 END), 0) as terisi
-        ")->first();
-
-        $totalKamar = (int) ($kamarStats->total ?? 0);
-        $totalTersedia = (int) ($kamarStats->tersedia ?? 0);
-        $totalTerisi = (int) ($kamarStats->terisi ?? 0);
+        $kamarStats = Kamar::ringkasanStatus();
+        $totalKamar = $kamarStats['total'];
+        $totalTersedia = $kamarStats['tersedia'];
+        $totalTerisi = $kamarStats['terisi'];
 
         $query = Kos::with(['pemilik', 'kamars', 'blacklistedBy'])
             ->withCount([
@@ -287,25 +269,15 @@ class AdminController extends Controller
     {
         $tab = $request->input('tab', 'sewa');
 
-        $sewaStats = Sewa::selectRaw("
-            COUNT(*) as total,
-            COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) as pending,
-            COALESCE(SUM(CASE WHEN status = 'disetujui' THEN 1 ELSE 0 END), 0) as aktif
-        ")->first();
+        $sewaStats = Sewa::ringkasanStatus();
+        $totalSewa = $sewaStats['total'];
+        $sewaPending = $sewaStats['pending'];
+        $sewaAktif = $sewaStats['disetujui'];
 
-        $totalSewa = (int) ($sewaStats->total ?? 0);
-        $sewaPending = (int) ($sewaStats->pending ?? 0);
-        $sewaAktif = (int) ($sewaStats->aktif ?? 0);
-
-        $bayarStats = Pembayaran::selectRaw("
-            COUNT(*) as total,
-            COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) as pending,
-            COALESCE(SUM(CASE WHEN status = 'diverifikasi' THEN jumlah ELSE 0 END), 0) as lunas
-        ")->first();
-
-        $totalPembayaran = (int) ($bayarStats->total ?? 0);
-        $bayarPending = (int) ($bayarStats->pending ?? 0);
-        $totalNominalLunas = (int) ($bayarStats->lunas ?? 0);
+        $bayarStats = Pembayaran::ringkasanStatus();
+        $totalPembayaran = $bayarStats['total'];
+        $bayarPending = $bayarStats['pending'];
+        $totalNominalLunas = $bayarStats['nominal'];
 
         $sewas = null;
         $pembayarans = null;
@@ -421,10 +393,9 @@ class AdminController extends Controller
             if ($tolakPending) {
                 $pendingSewas = $kos->sewas()->where('status', 'pending')->get();
                 foreach ($pendingSewas as $sewa) {
-                    $catatanLama = $sewa->catatan ? $sewa->catatan."\n" : '';
                     $sewa->update([
                         'status' => 'ditolak',
-                        'catatan' => $catatanLama.'[Ditolak otomatis oleh sistem: properti kos diblacklist admin]',
+                        'catatan' => $sewa->appendCatatan('[Ditolak otomatis oleh sistem: properti kos diblacklist admin]'),
                     ]);
                     $ditolakCount++;
                 }

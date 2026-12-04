@@ -20,18 +20,12 @@
             <p class="text-secondary mb-4">Lengkapi informasi kos yang akan ditampilkan kepada calon penyewa.</p>
 
             @if ($kos && $kos->is_blacklisted)
-                <div class="nk-blacklist-panel small mb-4" role="status">
-                    <strong class="d-block mb-1">Properti ini sedang berstatus diblacklist oleh admin</strong>
-                    <div class="mb-1">
-                        Alasan: {{ $kos->alasan_blacklist ?: 'Properti dinonaktifkan sementara oleh admin.' }}
-                    </div>
-                    @if ($kos->blacklisted_at)
-                        <div class="font-mono mb-1" style="font-size: 0.75rem;">
-                            Dicatat pada {{ $kos->blacklisted_at->format('d M Y, H:i') }}
-                        </div>
-                    @endif
-                    <div>Anda tetap dapat memperbaiki informasi properti di bawah ini. Status blacklist hanya dapat dicabut oleh admin setelah peninjauan.</div>
-                </div>
+                @include('partials.blacklist-notice', [
+                    'kos' => $kos,
+                    'heading' => 'Properti ini sedang berstatus diblacklist oleh admin',
+                    'class' => 'mb-4',
+                    'footnote' => 'Anda tetap dapat memperbaiki informasi properti di bawah ini. Status blacklist hanya dapat dicabut oleh admin setelah peninjauan.',
+                ])
             @endif
 
             @if ($errors->any())

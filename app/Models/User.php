@@ -52,6 +52,56 @@ class User extends Authenticatable
     }
 
     /**
+     * Inisial singkat 1-2 huruf dari nama pengguna.
+     */
+    public function getInitialsAttribute(): string
+    {
+        return collect(explode(' ', trim((string) $this->name)))
+            ->filter()
+            ->take(2)
+            ->map(fn (string $word) => mb_strtoupper(mb_substr($word, 0, 1)))
+            ->implode('') ?: 'U';
+    }
+
+    /**
+     * Path dashboard utama berdasarkan peran pengguna.
+     */
+    public function dashboardPath(): string
+    {
+        return self::dashboardPathForRole((string) $this->role);
+    }
+
+    public static function dashboardPathForRole(string $role): string
+    {
+        return match ($role) {
+            'admin' => '/admin/dashboard',
+            'pemilik' => '/pemilik/dashboard',
+            default => '/penyewa/dashboard',
+        };
+    }
+
+    /**
+     * Tautan WhatsApp internasional (format 62...) dari nomor HP pengguna.
+     */
+    public function getWhatsappUrlAttribute(): ?string
+    {
+        if (! $this->nomor_hp) {
+            return null;
+        }
+
+        $digits = preg_replace('/[^0-9]/', '', $this->nomor_hp);
+        if (! $digits) {
+            return null;
+        }
+
+        if (str_starts_with($digits, '0')) {
+            $digits = '62'.substr($digits, 1);
+        }
+
+        return 'https://wa.me/'.$digits;
+    }
+
+    /**
      * Daftar kos yang dimiliki (untuk pemilik).
      */
     public function kosYangDimiliki(): HasMany

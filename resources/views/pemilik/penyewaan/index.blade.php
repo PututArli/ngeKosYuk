@@ -21,17 +21,7 @@
         </div>
     </div>
 
-    @if(session('success'))
-        <div class="alert alert-success py-2 px-3 small mb-4" role="alert">
-            {{ session('success') }}
-        </div>
-    @endif
-
-    @if(session('error'))
-        <div class="alert alert-danger py-2 px-3 small mb-4" role="alert">
-            {{ session('error') }}
-        </div>
-    @endif
+    @include('partials.flash-alerts')
 
     {{-- Metric Ledger Strip --}}
     <div class="nk-metric-strip mb-4">
@@ -149,15 +139,7 @@
                                     @endif
                                 </td>
                                 <td>
-                                    @if($sewa->status === 'pending')
-                                        <span class="nk-badge nk-badge-warning">Menunggu</span>
-                                    @elseif($sewa->status === 'disetujui')
-                                        <span class="nk-badge nk-badge-success">Disetujui</span>
-                                    @elseif($sewa->status === 'ditolak')
-                                        <span class="nk-badge nk-badge-danger">Ditolak</span>
-                                    @else
-                                        <span class="nk-badge nk-badge-neutral">Selesai</span>
-                                    @endif
+                                    <span class="nk-badge {{ $sewa->statusBadgeClass() }}">{{ $sewa->statusLabel() }}</span>
                                 </td>
                                 <td class="text-end">
                                     <div class="d-inline-flex flex-wrap justify-content-end gap-1">

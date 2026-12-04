@@ -111,10 +111,6 @@ class AuthController extends Controller
 
     private function redirectPathForRole(string $role): string
     {
-        return match ($role) {
-            'admin' => '/admin/dashboard',
-            'pemilik' => '/pemilik/dashboard',
-            default => '/penyewa/dashboard',
-        };
+        return User::dashboardPathForRole($role);
     }
 }

@@ -26,11 +26,7 @@
         </div>
     </div>
 
-    @if(session('success'))
-        <div class="alert alert-success py-2 px-3 small mb-4" role="alert">
-            {{ session('success') }}
-        </div>
-    @endif
+    @include('partials.flash-alerts')
 
     @if($sewaPending > 0 || $pembayaranPending > 0 || ($totalBlacklisted ?? 0) > 0)
         <div class="row g-3 mb-4">
@@ -149,13 +145,7 @@
                                             Rp {{ number_format($bayar->jumlah, 0, ',', '.') }}
                                         </td>
                                         <td>
-                                            @if($bayar->status === 'diverifikasi')
-                                                <span class="nk-badge nk-badge-success">Diverifikasi</span>
-                                            @elseif($bayar->status === 'pending')
-                                                <span class="nk-badge nk-badge-warning">Pending</span>
-                                            @else
-                                                <span class="nk-badge nk-badge-danger">Ditolak</span>
-                                            @endif
+                                            <span class="nk-badge {{ $bayar->statusBadgeClass() }}">{{ $bayar->statusLabel() }}</span>
                                         </td>
                                         <td class="text-end">
                                             <a href="{{ route('admin.pembayaran.kwitansi', $bayar->id) }}" class="btn-nk-secondary py-1 px-2 small">
@@ -206,15 +196,7 @@
                                             {{ \Carbon\Carbon::parse($sewa->tanggal_selesai)->format('d M Y') }}
                                         </td>
                                         <td>
-                                            @if($sewa->status === 'disetujui')
-                                                <span class="nk-badge nk-badge-success">Disetujui</span>
-                                            @elseif($sewa->status === 'pending')
-                                                <span class="nk-badge nk-badge-warning">Menunggu</span>
-                                            @elseif($sewa->status === 'ditolak')
-                                                <span class="nk-badge nk-badge-danger">Ditolak</span>
-                                            @else
-                                                <span class="nk-badge nk-badge-neutral">Selesai</span>
-                                            @endif
+                                            <span class="nk-badge {{ $sewa->statusBadgeClass() }}">{{ $sewa->statusLabel() }}</span>
                                         </td>
                                     </tr>
                                 @endforeach

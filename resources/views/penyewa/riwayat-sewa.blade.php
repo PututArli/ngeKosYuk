@@ -16,23 +16,7 @@
         </a>
     </div>
 
-    @if(session('success'))
-        <div class="alert alert-success py-2 px-3 small mb-4" role="alert">
-            {{ session('success') }}
-        </div>
-    @endif
-
-    @if(session('info'))
-        <div class="alert alert-info py-2 px-3 small mb-4" role="alert">
-            {{ session('info') }}
-        </div>
-    @endif
-
-    @if(session('error'))
-        <div class="alert alert-danger py-2 px-3 small mb-4" role="alert">
-            {{ session('error') }}
-        </div>
-    @endif
+    @include('partials.flash-alerts')
 
     <div class="d-flex flex-column gap-3">
         @forelse($sewas as $sewa)
@@ -46,15 +30,7 @@
                 <div class="row align-items-center g-3">
                     <div class="col-lg-5">
                         <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                            @if($sewa->status === 'pending')
-                                <span class="nk-badge nk-badge-warning">Menunggu Konfirmasi</span>
-                            @elseif($sewa->status === 'disetujui')
-                                <span class="nk-badge nk-badge-success">Disetujui</span>
-                            @elseif($sewa->status === 'ditolak')
-                                <span class="nk-badge nk-badge-danger">Ditolak</span>
-                            @else
-                                <span class="nk-badge nk-badge-neutral">Selesai</span>
-                            @endif
+                            <span class="nk-badge {{ $sewa->statusBadgeClass() }}">{{ $sewa->statusLabel(true) }}</span>
 
                             @if($sewa->kamar->kos->is_blacklisted)
                                 <span class="nk-badge nk-badge-danger">Properti Dinonaktifkan Admin</span>

@@ -33,26 +33,7 @@
         </div>
     </div>
 
-    @if(session('success'))
-        <div class="alert alert-success py-2 px-3 small mb-4 d-flex justify-content-between align-items-center gap-2" role="alert">
-            <span>{{ session('success') }}</span>
-            <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Tutup notifikasi"></button>
-        </div>
-    @endif
-
-    @if(session('info'))
-        <div class="alert alert-info py-2 px-3 small mb-4 d-flex justify-content-between align-items-center gap-2" role="alert">
-            <span>{{ session('info') }}</span>
-            <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Tutup notifikasi"></button>
-        </div>
-    @endif
-
-    @if(session('error'))
-        <div class="alert alert-danger py-2 px-3 small mb-4 d-flex justify-content-between align-items-center gap-2" role="alert">
-            <span>{{ session('error') }}</span>
-            <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Tutup notifikasi"></button>
-        </div>
-    @endif
+    @include('partials.flash-alerts')
 
     @if($errors->blacklist->any())
         <div class="alert alert-danger py-2 px-3 small mb-4" role="alert">
@@ -219,13 +200,7 @@
                                     <div class="small text-secondary font-mono">{{ $kos->pemilik->nomor_hp ?? $kos->pemilik->email ?? '-' }}</div>
                                 </td>
                                 <td>
-                                    @if($kos->tipe_kos === 'putra')
-                                        <span class="nk-badge nk-badge-info">Putra</span>
-                                    @elseif($kos->tipe_kos === 'putri')
-                                        <span class="nk-badge nk-badge-teal">Putri</span>
-                                    @else
-                                        <span class="nk-badge nk-badge-neutral">Campur</span>
-                                    @endif
+                                    <span class="nk-badge {{ $kos->tipeBadgeClass() }}">{{ $kos->tipeLabel() }}</span>
                                 </td>
                                 <td>
                                     <div class="font-mono small">
@@ -328,15 +303,11 @@
                                         <div class="modal-body p-0">
                                             @if($kos->is_blacklisted)
                                                 <div class="p-3 border-bottom">
-                                                    <div class="nk-blacklist-panel small">
-                                                        <strong class="d-block mb-1">Status Moderasi: Diblacklist</strong>
-                                                        <div>{{ $kos->alasan_blacklist ?: 'Tidak ada catatan alasan.' }}</div>
-                                                        @if($blacklistedAtLabel)
-                                                            <div class="mt-1 font-mono" style="font-size: 0.75rem;">
-                                                                Dicatat pada {{ $blacklistedAtLabel }} oleh {{ $blacklistedByName }}
-                                                            </div>
-                                                        @endif
-                                                    </div>
+                                                    @include('partials.blacklist-notice', [
+                                                        'kos' => $kos,
+                                                        'heading' => 'Status Moderasi: Diblacklist',
+                                                        'showActor' => true,
+                                                    ])
                                                 </div>
                                             @endif
 

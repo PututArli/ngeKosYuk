@@ -49,25 +49,9 @@
             <div class="nk-navbar-actions">
                 @include('partials.theme-toggle')
                 @auth
-                    @php
-                        $navInitials = collect(explode(' ', trim(Auth::user()->name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('') ?: 'U';
-                        $dashUrl = match(Auth::user()->role) {
-                            'admin' => url('/admin/dashboard'),
-                            'pemilik' => route('pemilik.dashboard'),
-                            default => url('/penyewa/dashboard'),
-                        };
-                    @endphp
-                    <a href="{{ route('profile.edit') }}"
-                       class="nk-user-pill {{ request()->routeIs('profile.*') ? 'active' : '' }}"
-                       title="Kelola profil &amp; kata sandi">
-                        <span class="nk-user-avatar" aria-hidden="true">{{ $navInitials }}</span>
-                        <span class="nk-user-info d-none d-sm-flex">
-                            <span class="nk-user-name">{{ Auth::user()->name }}</span>
-                            <span class="nk-user-sub">Profil Saya</span>
-                        </span>
-                    </a>
+                    @include('partials.user-profile-button')
 
-                    <a href="{{ $dashUrl }}"
+                    <a href="{{ url(Auth::user()->dashboardPath()) }}"
                        class="btn-nk-secondary py-1 px-3 small text-decoration-none d-none d-lg-inline-flex">
                         Dashboard
                     </a>

@@ -2,45 +2,36 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\AuthorizesPemilikResource;
 use App\Models\Pembayaran;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class KelolaPembayaranController extends Controller
 {
+    use AuthorizesPemilikResource;
+
     /**
      * Tampilkan daftar konfirmasi pembayaran dari penyewa.
      */
     public function index(Request $request): View
     {
-        /** @var \App\Models\User $user */
-        $user = Auth::user();
-
-        $daftarKos = $user->kos()->get();
+        $daftarKos = $this->currentUser()->kos()->get();
         $kosIds = $daftarKos->pluck('id');
 
         $baseQuery = Pembayaran::whereHas('sewa', function ($q) use ($kosIds) {
             $q->whereIn('kos_id', $kosIds);
         })->with(['sewa.penyewa', 'sewa.kamar', 'sewa.kos']);
 
-        // Ringkasan statistik dalam satu query
-        $stats = Pembayaran::whereHas('sewa', function ($q) use ($kosIds) {
-            $q->whereIn('kos_id', $kosIds);
-        })->selectRaw("
-            COUNT(*) as total,
-            COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) as pending,
-            COALESCE(SUM(CASE WHEN status = 'diverifikasi' THEN 1 ELSE 0 END), 0) as diverifikasi,
-            COALESCE(SUM(CASE WHEN status = 'ditolak' THEN 1 ELSE 0 END), 0) as ditolak,
-            COALESCE(SUM(CASE WHEN status = 'diverifikasi' THEN jumlah ELSE 0 END), 0) as nominal
-        ")->first();
-
-        $totalPembayaran = (int) ($stats->total ?? 0);
-        $totalPending = (int) ($stats->pending ?? 0);
-        $totalDiverifikasi = (int) ($stats->diverifikasi ?? 0);
-        $totalDitolak = (int) ($stats->ditolak ?? 0);
-        $totalNominalMasuk = (int) ($stats->nominal ?? 0);
+        $stats = Pembayaran::ringkasanStatus(
+            Pembayaran::whereHas('sewa', fn ($q) => $q->whereIn('kos_id', $kosIds))
+        );
+        $totalPembayaran = $stats['total'];
+        $totalPending = $stats['pending'];
+        $totalDiverifikasi = $stats['diverifikasi'];
+        $totalDitolak = $stats['ditolak'];
+        $totalNominalMasuk = $stats['nominal'];
 
         // Query dengan filter
         $query = clone $baseQuery;
@@ -91,10 +82,7 @@ class KelolaPembayaranController extends Controller
      */
     public function kwitansi(Pembayaran $pembayaran): View
     {
-        /** @var \App\Models\User $user */
-        $user = Auth::user();
-
-        $this->ensurePembayaranBelongsToUser($pembayaran, $user->id);
+        $this->ensurePembayaranBelongsToUser($pembayaran);
 
         $pembayaran->loadMissing(['sewa.penyewa', 'sewa.kamar.kos.pemilik']);
 
@@ -106,10 +94,7 @@ class KelolaPembayaranController extends Controller
      */
     public function verifikasi(Pembayaran $pembayaran): RedirectResponse
     {
-        /** @var \App\Models\User $user */
-        $user = Auth::user();
-
-        $this->ensurePembayaranBelongsToUser($pembayaran, $user->id);
+        $this->ensurePembayaranBelongsToUser($pembayaran);
 
         if ($pembayaran->status !== 'pending') {
             return redirect()->back()->with('error', 'Hanya pembayaran dengan status Menunggu yang dapat diverifikasi.');
@@ -133,10 +118,7 @@ class KelolaPembayaranController extends Controller
      */
     public function tolak(Request $request, Pembayaran $pembayaran): RedirectResponse
     {
-        /** @var \App\Models\User $user */
-        $user = Auth::user();
-
-        $this->ensurePembayaranBelongsToUser($pembayaran, $user->id);
+        $this->ensurePembayaranBelongsToUser($pembayaran);
 
         if ($pembayaran->status !== 'pending') {
             return redirect()->back()->with('error', 'Hanya pembayaran dengan status Menunggu yang dapat ditolak.');
@@ -146,9 +128,8 @@ class KelolaPembayaranController extends Controller
             'alasan_penolakan' => 'nullable|string|max:500',
         ]);
 
-        $catatanLama = $pembayaran->keterangan ? $pembayaran->keterangan."\n" : '';
         $catatanBaru = ! empty($validated['alasan_penolakan'])
-            ? $catatanLama.'[Ditolak Pemilik: '.$validated['alasan_penolakan'].']'
+            ? $pembayaran->appendKeterangan('[Ditolak Pemilik: '.$validated['alasan_penolakan'].']')
             : $pembayaran->keterangan;
 
         $pembayaran->update([
@@ -165,12 +146,13 @@ class KelolaPembayaranController extends Controller
     /**
      * Pastikan pembayaran terkait dengan kos milik pemilik yang sedang login.
      */
-    private function ensurePembayaranBelongsToUser(Pembayaran $pembayaran, int $userId): void
+    private function ensurePembayaranBelongsToUser(Pembayaran $pembayaran): void
     {
         $pembayaran->loadMissing(['sewa.kos', 'sewa.penyewa']);
 
-        if (! $pembayaran->sewa || ! $pembayaran->sewa->kos || $pembayaran->sewa->kos->user_id !== $userId) {
-            abort(403, 'Anda tidak memiliki hak akses untuk memverifikasi data pembayaran ini.');
-        }
+        $this->ensureOwnedKos(
+            $pembayaran->sewa?->kos,
+            'Anda tidak memiliki hak akses untuk memverifikasi data pembayaran ini.'
+        );
     }
 }
