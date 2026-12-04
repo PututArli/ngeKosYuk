@@ -443,6 +443,8 @@ class AdminController extends Controller
             'diskon' => $diskon,
             'total_akhir' => max(1, $jumlah - $diskon),
         ];
+    }
+
     public function blacklistKos(Request $request, Kos $kos): RedirectResponse
     {
         if ($kos->is_blacklisted) {

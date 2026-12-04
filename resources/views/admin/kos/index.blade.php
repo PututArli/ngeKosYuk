@@ -234,9 +234,9 @@
                                     @endif
                                 </td>
                                 <td class="text-end">
-                                    <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                                    <div class="nk-table-actions">
                                         <button type="button"
-                                                class="btn-nk-secondary py-1 px-2 small"
+                                                class="btn-nk-secondary btn-nk-sm"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="#modalDetailKos{{ $kos->id }}">
                                             Rincian Kamar
@@ -244,7 +244,7 @@
 
                                         @if($kos->is_blacklisted)
                                             <button type="button"
-                                                    class="btn-nk-teal py-1 px-2 small js-open-restore-modal"
+                                                    class="btn-nk-teal btn-nk-sm js-open-restore-modal"
                                                     data-bs-toggle="modal"
                                                     data-bs-target="#modalPulihkanKos"
                                                     data-action="{{ route('admin.kos.pulihkan', $kos->id) }}"
@@ -257,7 +257,7 @@
                                             </button>
                                         @else
                                             <button type="button"
-                                                    class="btn-nk-danger-outline py-1 px-2 small js-open-blacklist-modal"
+                                                    class="btn-nk-danger-outline btn-nk-sm js-open-blacklist-modal"
                                                     data-bs-toggle="modal"
                                                     data-bs-target="#modalBlacklistKos"
                                                     data-kos-id="{{ $kos->id }}"
@@ -276,7 +276,7 @@
                                               data-confirm-message="Hapus properti {{ $kos->nama_kos }} beserta seluruh unit kamarnya?">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="btn-nk-secondary py-1 px-2 small" style="color: var(--nk-rose-ink);">
+                                            <button type="submit" class="btn-nk-secondary btn-nk-sm" style="color: var(--nk-rose-ink);">
                                                 Hapus
                                             </button>
                                         </form>

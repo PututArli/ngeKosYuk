@@ -21,17 +21,7 @@
         </div>
     </div>
 
-    @if(session('success'))
-        <div class="alert alert-success py-2 px-3 small mb-4" role="alert">
-            {{ session('success') }}
-        </div>
-    @endif
-
-    @if(session('error'))
-        <div class="alert alert-danger py-2 px-3 small mb-4" role="alert">
-            {{ session('error') }}
-        </div>
-    @endif
+    @include('partials.flash-alerts')
 
     {{-- Metric Ledger Strip --}}
     <div class="nk-metric-strip mb-4">
@@ -154,7 +144,7 @@
                                         <a href="{{ asset('storage/' . $bayar->bukti_pembayaran) }}"
                                            target="_blank"
                                            rel="noopener noreferrer"
-                                           class="btn-nk-secondary py-1 px-2 small">
+                                           class="btn-nk-secondary btn-nk-sm">
                                             Lihat Bukti
                                         </a>
                                     @else
@@ -162,36 +152,32 @@
                                     @endif
                                 </td>
                                 <td>
-                                    @if($bayar->status === 'diverifikasi')
-                                        <span class="nk-badge nk-badge-success">Diverifikasi</span>
-                                    @elseif($bayar->status === 'pending')
-                                        <span class="nk-badge nk-badge-warning">Pending</span>
-                                    @else
-                                        <span class="nk-badge nk-badge-danger">Ditolak</span>
-                                    @endif
+                                    <span class="nk-badge {{ $bayar->statusBadgeClass() }}">{{ $bayar->statusLabel() }}</span>
                                 </td>
                                 <td class="text-end">
-                                    <div class="d-inline-flex flex-wrap justify-content-end gap-1">
-                                        <a href="{{ route('pemilik.pembayaran.kwitansi', $bayar->id) }}"
-                                           class="btn-nk-secondary py-1 px-2 small">
-                                            Kwitansi
-                                        </a>
-
+                                    <div class="nk-table-actions">
                                         @if($bayar->status === 'pending')
                                             <form action="{{ route('pemilik.pembayaran.verifikasi', $bayar->id) }}" method="POST">
                                                 @csrf
                                                 @method('PATCH')
-                                                <button type="submit" class="btn-nk-primary py-1 px-2 small">
-                                                    Verifikasi Lunas
+                                                <button type="submit"
+                                                        class="btn-nk-primary btn-nk-sm"
+                                                        title="Verifikasi pembayaran sebagai lunas">
+                                                    Verifikasi
                                                 </button>
                                             </form>
                                             <button type="button"
-                                                    class="btn-nk-secondary py-1 px-2 small text-danger"
+                                                    class="btn-nk-danger-outline btn-nk-sm"
                                                     data-bs-toggle="modal"
                                                     data-bs-target="#modalTolakBayar{{ $bayar->id }}">
                                                 Tolak
                                             </button>
                                         @endif
+
+                                        <a href="{{ route('pemilik.pembayaran.kwitansi', $bayar->id) }}"
+                                           class="btn-nk-secondary btn-nk-sm">
+                                            Kwitansi
+                                        </a>
                                     </div>
                                 </td>
                             </tr>
@@ -220,7 +206,7 @@
                                             </div>
                                             <div class="modal-footer">
                                                 <button type="button" class="btn-nk-secondary" data-bs-dismiss="modal">Batal</button>
-                                                <button type="submit" class="btn-nk-primary" style="background-color: var(--nk-rose-ink); border-color: var(--nk-rose-ink);">
+                                                <button type="submit" class="btn-nk-danger">
                                                     Tolak Pembayaran
                                                 </button>
                                             </div>

@@ -587,6 +587,37 @@
             color: var(--nk-rose-ink);
         }
 
+        /* Compact single-line table row action buttons */
+        .nk-table-actions {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            flex-wrap: nowrap;
+            gap: 0.4rem;
+            white-space: nowrap;
+        }
+
+        .nk-table-actions form {
+            margin: 0;
+            display: inline-flex;
+        }
+
+        .btn-nk-sm {
+            height: 32px;
+            padding: 0 0.72rem;
+            font-size: 0.78rem;
+            line-height: 1;
+            border-radius: 7px;
+            white-space: nowrap;
+        }
+
+        @media (pointer: coarse) {
+            .btn-nk-sm {
+                height: 38px;
+                padding: 0 0.82rem;
+            }
+        }
+
         .nk-theme-toggle {
             display: inline-flex;
             align-items: center;

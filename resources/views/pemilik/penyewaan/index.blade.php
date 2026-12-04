@@ -142,11 +142,11 @@
                                     <span class="nk-badge {{ $sewa->statusBadgeClass() }}">{{ $sewa->statusLabel() }}</span>
                                 </td>
                                 <td class="text-end">
-                                    <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                                    <div class="nk-table-actions">
                                         @if($sewa->status === 'pending')
                                             @if($sewa->kamar->kos->is_blacklisted)
                                                 <button type="button"
-                                                        class="btn-nk-secondary py-1 px-2 small"
+                                                        class="btn-nk-secondary btn-nk-sm"
                                                         disabled
                                                         title="Tidak dapat menyetujui sewa karena properti kos sedang diblacklist admin">
                                                     Setujui (Diblokir)
@@ -155,13 +155,13 @@
                                                 <form action="{{ route('pemilik.penyewaan.setujui', $sewa->id) }}" method="POST">
                                                     @csrf
                                                     @method('PATCH')
-                                                    <button type="submit" class="btn-nk-primary py-1 px-2 small">
+                                                    <button type="submit" class="btn-nk-primary btn-nk-sm">
                                                         Setujui
                                                     </button>
                                                 </form>
                                             @endif
                                             <button type="button"
-                                                    class="btn-nk-danger-outline py-1 px-2 small"
+                                                    class="btn-nk-danger-outline btn-nk-sm"
                                                     data-bs-toggle="modal"
                                                     data-bs-target="#modalTolakSewa{{ $sewa->id }}">
                                                 Tolak
@@ -172,7 +172,7 @@
                                                   onsubmit="return confirm('Selesaikan masa sewa untuk {{ $sewa->penyewa->name }}? Status kamar akan kembali Tersedia.')">
                                                 @csrf
                                                 @method('PATCH')
-                                                <button type="submit" class="btn-nk-secondary py-1 px-2 small">
+                                                <button type="submit" class="btn-nk-secondary btn-nk-sm">
                                                     Tandai Selesai
                                                 </button>
                                             </form>
@@ -207,7 +207,7 @@
                                             </div>
                                             <div class="modal-footer">
                                                 <button type="button" class="btn-nk-secondary" data-bs-dismiss="modal">Batal</button>
-                                                <button type="submit" class="btn-nk-primary" style="background-color: var(--nk-rose-ink); border-color: var(--nk-rose-ink);">
+                                                <button type="submit" class="btn-nk-danger">
                                                     Konfirmasi Tolak
                                                 </button>
                                             </div>
