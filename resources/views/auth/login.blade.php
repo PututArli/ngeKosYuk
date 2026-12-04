@@ -238,15 +238,7 @@
                          class="nk-brand-logo">
                     <span class="fw-bold fs-5">ngeKosYuk</span>
                 </a>
-                <button type="button"
-                        class="nk-theme-toggle"
-                        data-nk-theme-toggle
-                        aria-pressed="false"
-                        aria-label="Aktifkan mode gelap"
-                        title="Ganti mode gelap atau terang">
-                    <i class="bi bi-moon-stars" data-nk-theme-icon aria-hidden="true"></i>
-                    <span data-nk-theme-label>Gelap</span>
-                </button>
+                @include('partials.theme-toggle')
             </div>
 
             <h2 class="fw-bold mb-1" style="font-size: 1.5rem; letter-spacing: -0.025em;">Masuk ke Akun Anda</h2>

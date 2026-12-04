@@ -132,11 +132,11 @@
             --nk-row-danger-bg: #260B15;
         }
 
-        /* Suppress component hover transitions during theme switches so all surfaces repaint in one frame. */
+        /* Suppress component hover transitions during theme switches so all surfaces repaint in one frame, while letting the theme toggle icon complete its rotation. */
         html.nk-theme-switching,
-        html.nk-theme-switching *,
-        html.nk-theme-switching *::before,
-        html.nk-theme-switching *::after {
+        html.nk-theme-switching *:not(.nk-theme-toggle):not(.nk-theme-toggle *),
+        html.nk-theme-switching *:not(.nk-theme-toggle):not(.nk-theme-toggle *)::before,
+        html.nk-theme-switching *:not(.nk-theme-toggle):not(.nk-theme-toggle *)::after {
             transition: none !important;
             animation: none !important;
         }
@@ -556,22 +556,87 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 0.4rem;
-            padding: 0.4rem 0.75rem;
-            border-radius: 8px;
+            width: 38px;
+            height: 38px;
+            padding: 0;
+            border-radius: 10px;
             border: 1px solid var(--nk-border-strong);
             background-color: var(--nk-surface);
-            color: var(--nk-ink);
-            font-size: 0.8rem;
-            font-weight: 600;
-            line-height: 1.2;
-            white-space: nowrap;
-            transition: background-color 0.15s ease, border-color 0.15s ease;
+            color: #1E3A8A;
+            flex-shrink: 0;
+            position: relative;
+            overflow: hidden;
+            transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease, color 0.25s ease;
+        }
+
+        [data-theme="dark"] .nk-theme-toggle {
+            color: #FCD34D;
         }
 
         .nk-theme-toggle:hover {
             background-color: var(--nk-surface-subtle);
             border-color: var(--nk-blue);
+        }
+
+        .nk-theme-toggle:active {
+            transform: scale(0.92);
+        }
+
+        @media (pointer: coarse) {
+            .nk-theme-toggle {
+                width: 44px;
+                height: 44px;
+            }
+        }
+
+        .nk-theme-toggle-stage {
+            position: relative;
+            width: 20px;
+            height: 20px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nk-theme-svg {
+            position: absolute;
+            inset: 0;
+            margin: auto;
+            width: 19px;
+            height: 19px;
+            transform-origin: center;
+            transition: transform 0.52s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.28s ease;
+            will-change: transform, opacity;
+        }
+
+        /* Light mode: Moon visible, Sun rotated away */
+        .nk-theme-svg-moon {
+            opacity: 1;
+            transform: rotate(0deg) scale(1);
+        }
+
+        .nk-theme-svg-sun {
+            opacity: 0;
+            transform: rotate(-180deg) scale(0.45);
+        }
+
+        .nk-theme-toggle:hover .nk-theme-svg-moon {
+            transform: rotate(-16deg) scale(1.06);
+        }
+
+        /* Dark mode: Sun visible, Moon rotated away */
+        [data-theme="dark"] .nk-theme-svg-moon {
+            opacity: 0;
+            transform: rotate(180deg) scale(0.45);
+        }
+
+        [data-theme="dark"] .nk-theme-svg-sun {
+            opacity: 1;
+            transform: rotate(0deg) scale(1);
+        }
+
+        [data-theme="dark"] .nk-theme-toggle:hover .nk-theme-svg-sun {
+            transform: rotate(22deg) scale(1.06);
         }
 
         /* Semantic Status Badges (Rectangular 6px radius, not floating pills) */
@@ -856,18 +921,12 @@
     (function () {
         function syncToggleButtons(theme) {
             var isDark = theme === 'dark';
+            var nextLabel = isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap';
             var buttons = document.querySelectorAll('[data-nk-theme-toggle]');
             buttons.forEach(function (btn) {
                 btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
-                btn.setAttribute('aria-label', isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap');
-                var icon = btn.querySelector('[data-nk-theme-icon]');
-                var label = btn.querySelector('[data-nk-theme-label]');
-                if (icon) {
-                    icon.className = isDark ? 'bi bi-sun' : 'bi bi-moon-stars';
-                }
-                if (label) {
-                    label.textContent = isDark ? 'Terang' : 'Gelap';
-                }
+                btn.setAttribute('aria-label', nextLabel);
+                btn.setAttribute('title', nextLabel);
             });
         }
 

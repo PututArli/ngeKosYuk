@@ -44,15 +44,7 @@
                 $navInitials = collect(explode(' ', trim(Auth::user()->name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('') ?: 'A';
             @endphp
             <div class="nk-navbar-actions">
-                <button type="button"
-                        class="nk-theme-toggle"
-                        data-nk-theme-toggle
-                        aria-pressed="false"
-                        aria-label="Aktifkan mode gelap"
-                        title="Ganti mode gelap atau terang">
-                    <i class="bi bi-moon-stars" data-nk-theme-icon aria-hidden="true"></i>
-                    <span class="d-none d-sm-inline" data-nk-theme-label>Gelap</span>
-                </button>
+                @include('partials.theme-toggle')
                 <a href="{{ route('profile.edit') }}"
                    class="nk-user-pill {{ request()->routeIs('profile.*') ? 'active' : '' }}"
                    title="Kelola profil &amp; kata sandi">
