@@ -295,20 +295,13 @@
 
                 @php
                     $kamarTersedia = $kos->kamars->where('status', 'tersedia');
-
                     $hargaTermurah = $kamarTersedia->min('harga_per_bulan');
-
-                    $fotoUrl = $kos->foto
-                        ? (str_starts_with($kos->foto, 'http')
-                            ? $kos->foto
-                            : asset('storage/' . $kos->foto))
-                        : 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=600&q=80';
                 @endphp
 
                 <article class="kos-card">
 
                     <div class="kos-thumb-wrap">
-                        <img src="{{ $fotoUrl }}"
+                        <img src="{{ $kos->foto_url }}"
                              alt="Foto {{ $kos->nama_kos }}"
                              width="600"
                              height="350"

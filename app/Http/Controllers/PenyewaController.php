@@ -183,21 +183,15 @@ class PenyewaController extends Controller
             $query->where('user_id', $userId);
         })->with(['sewa.kamar.kos.pemilik']);
 
-        $stats = Pembayaran::whereHas('sewa', function ($query) use ($userId) {
-            $query->where('user_id', $userId);
-        })->selectRaw("
-            COUNT(*) as total,
-            COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) as pending,
-            COALESCE(SUM(CASE WHEN status = 'diverifikasi' THEN 1 ELSE 0 END), 0) as diverifikasi,
-            COALESCE(SUM(CASE WHEN status = 'ditolak' THEN 1 ELSE 0 END), 0) as ditolak,
-            COALESCE(SUM(CASE WHEN status = 'diverifikasi' THEN jumlah ELSE 0 END), 0) as nominal
-        ")->first();
+        $stats = Pembayaran::ringkasanStatus(
+            Pembayaran::whereHas('sewa', fn ($query) => $query->where('user_id', $userId))
+        );
 
-        $totalTransaksi = (int) ($stats->total ?? 0);
-        $totalPending = (int) ($stats->pending ?? 0);
-        $totalDiverifikasi = (int) ($stats->diverifikasi ?? 0);
-        $totalDitolak = (int) ($stats->ditolak ?? 0);
-        $totalNominalLunas = (int) ($stats->nominal ?? 0);
+        $totalTransaksi = $stats['total'];
+        $totalPending = $stats['pending'];
+        $totalDiverifikasi = $stats['diverifikasi'];
+        $totalDitolak = $stats['ditolak'];
+        $totalNominalLunas = $stats['nominal'];
 
         // Sewa aktif (disetujui) yang dimiliki penyewa untuk akses cepat pembayaran tagihan
         $sewaAktif = Sewa::with(['kamar.kos.pemilik', 'pembayarans'])
@@ -248,12 +242,13 @@ class PenyewaController extends Controller
             ->where('status', 'disetujui')
             ->findOrFail($sewaId);
 
-        $durasiBulan = max(1, (int) round($sewa->tanggal_mulai->diffInDays($sewa->tanggal_selesai) / 30));
-        $hargaPerBulan = (int) ($sewa->kamar->harga_per_bulan ?? 0);
-        $totalKontrak = $durasiBulan * $hargaPerBulan;
-        $totalTerbayar = (int) $sewa->pembayarans->where('status', 'diverifikasi')->sum('jumlah');
-        $totalMenunggu = (int) $sewa->pembayarans->where('status', 'pending')->sum('jumlah');
-        $sisaTagihan = max(0, $totalKontrak - $totalTerbayar);
+        $ringkasan = $sewa->ringkasanTagihan();
+        $durasiBulan = $ringkasan['durasi_bulan'];
+        $hargaPerBulan = $ringkasan['harga_per_bulan'];
+        $totalKontrak = $ringkasan['total_kontrak'];
+        $totalTerbayar = $ringkasan['total_terbayar'];
+        $totalMenunggu = $ringkasan['total_menunggu'];
+        $sisaTagihan = $ringkasan['sisa_tagihan'];
 
         return view('penyewa.form-pembayaran', compact(
             'sewa',

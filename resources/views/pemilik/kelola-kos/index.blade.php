@@ -16,14 +16,7 @@
         </a>
     </div>
 
-    @foreach (['success' => 'success', 'error' => 'danger'] as $key => $type)
-        @if (session($key))
-            <div class="alert alert-{{ $type }} alert-dismissible fade show" role="alert">
-                {{ session($key) }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        @endif
-    @endforeach
+    @include('partials.flash-alerts')
 
     @if ($kos->isEmpty())
         <div class="card border-0 shadow-sm text-center p-5">
@@ -38,7 +31,7 @@
                 <div class="col-md-6 col-xl-4">
                     <article class="nk-card h-100 overflow-hidden d-flex flex-column" style="{{ $item->is_blacklisted ? 'border-color: var(--nk-rose-border);' : '' }}">
                         @if ($item->foto)
-                            <img src="{{ str_starts_with($item->foto, 'http') ? $item->foto : asset('storage/' . $item->foto) }}" class="card-img-top" alt="Foto {{ $item->nama_kos }}" width="400" height="190" style="height: 190px; object-fit: cover;">
+                            <img src="{{ $item->foto_url }}" class="card-img-top" alt="Foto {{ $item->nama_kos }}" width="400" height="190" style="height: 190px; object-fit: cover;">
                         @else
                             <div class="bg-light d-flex align-items-center justify-content-center text-secondary" style="height: 190px;">
                                 <i class="bi bi-building display-4" aria-hidden="true"></i>
@@ -55,20 +48,11 @@
                                 </div>
                             </div>
                             @if ($item->is_blacklisted)
-                                <div class="nk-blacklist-panel small mb-3" role="status">
-                                    <strong class="d-block mb-1">Properti Diblacklist Admin</strong>
-                                    <div class="mb-1">
-                                        {{ $item->alasan_blacklist ?: 'Properti ini dinonaktifkan sementara oleh admin.' }}
-                                    </div>
-                                    @if ($item->blacklisted_at)
-                                        <div class="font-mono" style="font-size: 0.74rem;">
-                                            Sejak {{ $item->blacklisted_at->format('d M Y, H:i') }}
-                                        </div>
-                                    @endif
-                                    <div class="mt-1" style="font-size: 0.76rem;">
-                                        Disembunyikan dari katalog publik dan tidak dapat menerima persetujuan sewa baru hingga dipulihkan admin.
-                                    </div>
-                                </div>
+                                @include('partials.blacklist-notice', [
+                                    'kos' => $item,
+                                    'class' => 'mb-3',
+                                    'footnote' => 'Disembunyikan dari katalog publik dan tidak dapat menerima persetujuan sewa baru hingga dipulihkan admin.',
+                                ])
                             @endif
                             <p class="text-secondary small mb-2"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>{{ $item->alamat }}</p>
                             <p class="small text-secondary">{{ $item->deskripsi ?: 'Belum ada deskripsi.' }}</p>

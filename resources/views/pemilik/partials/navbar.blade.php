@@ -52,20 +52,9 @@
                 </ul>
             </div>
 
-            @php
-                $navInitials = collect(explode(' ', trim(Auth::user()->name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('') ?: 'P';
-            @endphp
             <div class="nk-navbar-actions">
                 @include('partials.theme-toggle')
-                <a href="{{ route('profile.edit') }}"
-                   class="nk-user-pill {{ request()->routeIs('profile.*') ? 'active' : '' }}"
-                   title="Kelola profil &amp; kata sandi">
-                    <span class="nk-user-avatar" aria-hidden="true">{{ $navInitials }}</span>
-                    <span class="nk-user-info d-none d-sm-flex">
-                        <span class="nk-user-name">{{ Auth::user()->name }}</span>
-                        <span class="nk-user-sub">Profil Saya</span>
-                    </span>
-                </a>
+                @include('partials.user-profile-button')
                 <form action="{{ url('/logout') }}" method="POST" class="m-0">
                     @csrf
                     <button type="submit" class="btn-nk-secondary py-1 px-3 small">
