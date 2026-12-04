@@ -26,14 +26,23 @@
         </div>
     </div>
 
-    @if(session('success'))
-        <div class="alert alert-success py-2 px-3 small mb-4" role="alert">
-            {{ session('success') }}
-        </div>
-    @endif
+    @include('partials.flash-alerts')
 
-    @if($sewaPending > 0 || $pembayaranPending > 0)
+    @if($sewaPending > 0 || $pembayaranPending > 0 || ($totalBlacklisted ?? 0) > 0)
         <div class="row g-3 mb-4">
+            @if(($totalBlacklisted ?? 0) > 0)
+                <div class="col-12">
+                    <div class="nk-banner nk-banner-danger">
+                        <div>
+                            <strong class="d-block small" style="color: var(--nk-rose-ink);">{{ $totalBlacklisted }} Properti Kos Sedang Diblacklist</strong>
+                            <span class="small text-secondary">Properti tersebut disembunyikan dari katalog publik dan tidak dapat menerima pengajuan sewa baru hingga dipulihkan.</span>
+                        </div>
+                        <a href="{{ route('admin.kos.index', ['status' => 'blacklist']) }}" class="btn-nk-danger-outline py-1 px-3 small">
+                            Tinjau Daftar Blacklist
+                        </a>
+                    </div>
+                </div>
+            @endif
             @if($sewaPending > 0)
                 <div class="col-md-6">
                     <div class="nk-banner">
@@ -77,6 +86,9 @@
             <div class="nk-metric-value">{{ $totalKos }} <span class="fs-6 fw-normal text-secondary">kos</span></div>
             <div class="nk-metric-sub">
                 <span class="font-mono">{{ $totalKamar }}</span> kamar (<span class="font-mono">{{ $kamarTersedia }}</span> tersedia, <span class="font-mono">{{ $kamarTerisi }}</span> terisi)
+                @if(($totalBlacklisted ?? 0) > 0)
+                    &middot; <span class="font-mono fw-semibold" style="color: var(--nk-rose-ink);">{{ $totalBlacklisted }} blacklist</span>
+                @endif
             </div>
         </div>
         <div class="nk-metric-cell">
@@ -133,13 +145,7 @@
                                             Rp {{ number_format($bayar->jumlah, 0, ',', '.') }}
                                         </td>
                                         <td>
-                                            @if($bayar->status === 'diverifikasi')
-                                                <span class="nk-badge nk-badge-success">Diverifikasi</span>
-                                            @elseif($bayar->status === 'pending')
-                                                <span class="nk-badge nk-badge-warning">Pending</span>
-                                            @else
-                                                <span class="nk-badge nk-badge-danger">Ditolak</span>
-                                            @endif
+                                            <span class="nk-badge {{ $bayar->statusBadgeClass() }}">{{ $bayar->statusLabel() }}</span>
                                         </td>
                                         <td class="text-end">
                                             <a href="{{ route('admin.pembayaran.kwitansi', $bayar->id) }}" class="btn-nk-secondary py-1 px-2 small">
@@ -190,15 +196,7 @@
                                             {{ \Carbon\Carbon::parse($sewa->tanggal_selesai)->format('d M Y') }}
                                         </td>
                                         <td>
-                                            @if($sewa->status === 'disetujui')
-                                                <span class="nk-badge nk-badge-success">Disetujui</span>
-                                            @elseif($sewa->status === 'pending')
-                                                <span class="nk-badge nk-badge-warning">Menunggu</span>
-                                            @elseif($sewa->status === 'ditolak')
-                                                <span class="nk-badge nk-badge-danger">Ditolak</span>
-                                            @else
-                                                <span class="nk-badge nk-badge-neutral">Selesai</span>
-                                            @endif
+                                            <span class="nk-badge {{ $sewa->statusBadgeClass() }}">{{ $sewa->statusLabel() }}</span>
                                         </td>
                                     </tr>
                                 @endforeach

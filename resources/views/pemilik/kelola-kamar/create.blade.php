@@ -2,25 +2,6 @@
 
 @section('title', 'Tambah Kamar Kos Baru')
 
-@push('styles')
-<style>
-    .facility-chip-btn {
-        font-size: 0.78rem;
-        padding: 0.3rem 0.65rem;
-        border-radius: 6px;
-        border: 1px solid var(--nk-border-strong);
-        background-color: var(--nk-bg);
-        color: var(--nk-ink);
-    }
-
-    .facility-chip-btn:hover {
-        border-color: var(--nk-blue);
-        color: var(--nk-blue);
-        background-color: var(--nk-blue-soft);
-    }
-</style>
-@endpush
-
 @section('content')
 @include('pemilik.partials.navbar')
 
@@ -54,7 +35,7 @@
                 <option value="">-- Pilih Properti Kos --</option>
                 @foreach($daftarKos as $kos)
                     <option value="{{ $kos->id }}" {{ old('kos_id') == $kos->id ? 'selected' : '' }}>
-                        {{ $kos->nama_kos }} ({{ ucfirst($kos->tipe_kos) }})
+                        {{ $kos->nama_kos }} ({{ ucfirst($kos->tipe_kos) }}){{ $kos->is_blacklisted ? ' [Diblacklist]' : '' }}
                     </option>
                 @endforeach
             </select>
@@ -116,11 +97,7 @@
                       rows="3"
                       class="form-control"
                       placeholder="AC, Kamar Mandi Dalam, WiFi, Kasur Springbed, Lemari">{{ old('fasilitas') }}</textarea>
-            <div class="d-flex flex-wrap gap-1 mt-2">
-                @foreach(['AC', 'Kamar Mandi Dalam', 'WiFi', 'Kasur', 'Lemari', 'Meja Belajar', 'Water Heater'] as $item)
-                    <button type="button" class="facility-chip-btn" data-facility="{{ $item }}">+ {{ $item }}</button>
-                @endforeach
-            </div>
+            @include('pemilik.kelola-kamar.partials.facility-chips')
         </div>
 
         <div class="d-flex justify-content-end gap-2 pt-3 border-top">
@@ -130,21 +107,3 @@
     </form>
 </div>
 @endsection
-
-@push('scripts')
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    const textarea = document.getElementById('fasilitas');
-    document.querySelectorAll('.facility-chip-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            const fac = btn.getAttribute('data-facility');
-            const current = textarea.value.split(',').map(s => s.trim()).filter(Boolean);
-            if (!current.includes(fac)) {
-                current.push(fac);
-                textarea.value = current.join(', ');
-            }
-        });
-    });
-});
-</script>
-@endpush

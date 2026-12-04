@@ -58,12 +58,7 @@
     {{-- Property Overview --}}
     <div class="row g-4 mb-4">
         <div class="col-lg-7">
-            @php
-                $fotoKosUrl = $kos->foto
-                    ? (str_starts_with($kos->foto, 'http') ? $kos->foto : asset('storage/' . $kos->foto))
-                    : 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=900&q=80';
-            @endphp
-            <img src="{{ $fotoKosUrl }}"
+            <img src="{{ $kos->foto_url }}"
                  alt="Foto {{ $kos->nama_kos }}"
                  width="800"
                  height="300"
@@ -74,13 +69,7 @@
             <div class="nk-card p-4 h-100 d-flex flex-column justify-content-between">
                 <div>
                     <div class="d-flex align-items-center gap-2 mb-2">
-                        @if($kos->tipe_kos === 'putra')
-                            <span class="nk-badge nk-badge-info">Kos Putra</span>
-                        @elseif($kos->tipe_kos === 'putri')
-                            <span class="nk-badge nk-badge-teal">Kos Putri</span>
-                        @else
-                            <span class="nk-badge nk-badge-neutral">Kos Campur</span>
-                        @endif
+                        <span class="nk-badge {{ $kos->tipeBadgeClass() }}">{{ $kos->tipeLabel(true) }}</span>
 
                         @if($rataRating)
                             <span class="nk-badge nk-badge-warning font-mono">
@@ -109,14 +98,8 @@
                         @endif
                     </div>
 
-                    @if($kos->pemilik && $kos->pemilik->nomor_hp)
-                        @php
-                            $waNumber = preg_replace('/[^0-9]/', '', $kos->pemilik->nomor_hp);
-                            if (str_starts_with($waNumber, '0')) {
-                                $waNumber = '62' . substr($waNumber, 1);
-                            }
-                        @endphp
-                        <a href="https://wa.me/{{ $waNumber }}"
+                    @if($kos->pemilik?->whatsapp_url)
+                        <a href="{{ $kos->pemilik->whatsapp_url }}"
                            target="_blank"
                            rel="noopener noreferrer"
                            class="btn-nk-teal py-1 px-3 small">

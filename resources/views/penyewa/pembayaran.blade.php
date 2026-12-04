@@ -21,11 +21,7 @@
         </div>
     </div>
 
-    @if(session('success'))
-        <div class="alert alert-success py-2 px-3 small mb-4" role="alert">
-            {{ session('success') }}
-        </div>
-    @endif
+    @include('partials.flash-alerts')
 
     {{-- Metric Ledger Strip --}}
     <div class="nk-metric-strip mb-4">
@@ -64,16 +60,18 @@
                     @php
                         $start = \Carbon\Carbon::parse($kontrak->tanggal_mulai);
                         $end = \Carbon\Carbon::parse($kontrak->tanggal_selesai);
-                        $durasiBulan = max(1, (int) round($start->diffInDays($end) / 30));
-                        $estimasiTotal = $durasiBulan * $kontrak->kamar->harga_per_bulan;
-                        $sudahLunas = $kontrak->pembayarans->where('status', 'diverifikasi')->sum('jumlah');
-                        $sisaTagihan = max(0, $estimasiTotal - $sudahLunas);
+                        $tagihan = $kontrak->ringkasanTagihan();
+                        $durasiBulan = $tagihan['durasi_bulan'];
+                        $sisaTagihan = $tagihan['sisa_tagihan'];
                     @endphp
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 p-3 rounded-2 border" style="background-color: var(--nk-bg);">
                         <div>
-                            <div class="d-flex align-items-center gap-2 mb-1">
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                                 <strong class="small">{{ $kontrak->kamar->kos->nama_kos }}</strong>
                                 <span class="font-mono small text-secondary">Kamar #{{ $kontrak->kamar->nomor_kamar }}</span>
+                                @if($kontrak->kamar->kos->is_blacklisted)
+                                    <span class="nk-badge nk-badge-danger">Properti Dinonaktifkan</span>
+                                @endif
                             </div>
                             <span class="small text-secondary">
                                 Periode {{ $start->format('d M Y') }} s/d {{ $end->format('d M Y') }} ({{ $durasiBulan }} bln)
@@ -123,7 +121,12 @@
                             <tr>
                                 <td class="font-mono fw-semibold">{{ $bayar->kode_invoice }}</td>
                                 <td>
-                                    <div class="fw-semibold">{{ $bayar->sewa->kamar->kos->nama_kos }}</div>
+                                    <div class="fw-semibold">
+                                        {{ $bayar->sewa->kamar->kos->nama_kos }}
+                                        @if($bayar->sewa->kamar->kos->is_blacklisted)
+                                            <span class="nk-badge nk-badge-danger ms-1">Dinonaktifkan</span>
+                                        @endif
+                                    </div>
                                     <div class="small text-secondary font-mono">Kamar #{{ $bayar->sewa->kamar->nomor_kamar }}</div>
                                 </td>
                                 <td class="font-mono small">
@@ -136,13 +139,7 @@
                                     Rp {{ number_format($bayar->jumlah, 0, ',', '.') }}
                                 </td>
                                 <td>
-                                    @if($bayar->status === 'diverifikasi')
-                                        <span class="nk-badge nk-badge-success">Diverifikasi</span>
-                                    @elseif($bayar->status === 'pending')
-                                        <span class="nk-badge nk-badge-warning">Menunggu Konfirmasi</span>
-                                    @else
-                                        <span class="nk-badge nk-badge-danger">Ditolak</span>
-                                    @endif
+                                    <span class="nk-badge {{ $bayar->statusBadgeClass() }}">{{ $bayar->statusLabel(true) }}</span>
 
                                     @if($bayar->keterangan)
                                         <div class="small text-secondary mt-1" style="font-size: 0.74rem;">

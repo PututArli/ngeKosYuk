@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\PembayaranFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -55,6 +56,54 @@ class Pembayaran extends Model
     public function voucher(): BelongsTo
     {
         return $this->belongsTo(Voucher::class);
+    }
+     /**
+     * Ringkasan statistik pembayaran berdasarkan status dan total nominal diverifikasi.
+     *
+     * @return array{total: int, pending: int, diverifikasi: int, ditolak: int, nominal: int}
+     */
+    public static function ringkasanStatus(?Builder $query = null): array
+    {
+        $stats = ($query ?? self::query())->selectRaw("
+            COUNT(*) as total,
+            COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) as pending,
+            COALESCE(SUM(CASE WHEN status = 'diverifikasi' THEN 1 ELSE 0 END), 0) as diverifikasi,
+            COALESCE(SUM(CASE WHEN status = 'ditolak' THEN 1 ELSE 0 END), 0) as ditolak,
+            COALESCE(SUM(CASE WHEN status = 'diverifikasi' THEN jumlah ELSE 0 END), 0) as nominal
+        ")->first();
+
+        return [
+            'total' => (int) ($stats->total ?? 0),
+            'pending' => (int) ($stats->pending ?? 0),
+            'diverifikasi' => (int) ($stats->diverifikasi ?? 0),
+            'ditolak' => (int) ($stats->ditolak ?? 0),
+            'nominal' => (int) ($stats->nominal ?? 0),
+        ];
+    }
+
+    public function appendKeterangan(string $tambahan): string
+    {
+        $lama = trim((string) $this->keterangan);
+
+        return $lama !== '' ? $lama."\n".$tambahan : $tambahan;
+    }
+
+    public function statusBadgeClass(): string
+    {
+        return match ($this->status) {
+            'diverifikasi' => 'nk-badge-success',
+            'pending' => 'nk-badge-warning',
+            default => 'nk-badge-danger',
+        };
+    }
+
+    public function statusLabel(bool $panjang = false): string
+    {
+        return match ($this->status) {
+            'diverifikasi' => 'Diverifikasi',
+            'pending' => $panjang ? 'Menunggu Konfirmasi' : 'Pending',
+            default => 'Ditolak',
+        };
     }
 
     /**

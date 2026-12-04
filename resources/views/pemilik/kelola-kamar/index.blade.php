@@ -16,17 +16,7 @@
         </a>
     </div>
 
-    @if(session('success'))
-        <div class="alert alert-success py-2 px-3 small mb-4" role="alert">
-            {{ session('success') }}
-        </div>
-    @endif
-
-    @if(session('error'))
-        <div class="alert alert-danger py-2 px-3 small mb-4" role="alert">
-            {{ session('error') }}
-        </div>
-    @endif
+    @include('partials.flash-alerts')
 
     {{-- Metric Ledger Strip --}}
     <div class="nk-metric-strip mb-4">
@@ -102,7 +92,12 @@
                             <tr>
                                 <td class="font-mono fw-bold">Kamar {{ $kamar->nomor_kamar }}</td>
                                 <td>
-                                    <div class="fw-semibold">{{ $kamar->kos->nama_kos }}</div>
+                                    <div class="fw-semibold">
+                                        {{ $kamar->kos->nama_kos }}
+                                        @if($kamar->kos->is_blacklisted)
+                                            <span class="nk-badge nk-badge-danger ms-1">Diblacklist</span>
+                                        @endif
+                                    </div>
                                     <div class="small text-secondary">{{ ucfirst($kamar->kos->tipe_kos) }}</div>
                                 </td>
                                 <td class="small text-secondary">

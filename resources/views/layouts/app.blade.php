@@ -94,6 +94,10 @@
             --nk-amber-ink: #92400E;
             --nk-rose-bg: #FFE4E6;
             --nk-rose-ink: #9F1239;
+            --nk-rose-border: #FECDD3;
+            --nk-danger-btn: #B91C1C;
+            --nk-danger-btn-hover: #991B1B;
+            --nk-row-danger-bg: #FFF1F2;
         }
 
         [data-theme="dark"] {
@@ -122,13 +126,17 @@
             --nk-amber-ink: #FCD34D;
             --nk-rose-bg: #4C0519;
             --nk-rose-ink: #FDA4AF;
+            --nk-rose-border: #881337;
+            --nk-danger-btn: #DC2626;
+            --nk-danger-btn-hover: #B91C1C;
+            --nk-row-danger-bg: #260B15;
         }
 
-        /* Suppress component hover transitions during theme switches so all surfaces repaint in one frame. */
+        /* Suppress component hover transitions during theme switches so all surfaces repaint in one frame, while letting the theme toggle icon complete its rotation. */
         html.nk-theme-switching,
-        html.nk-theme-switching *,
-        html.nk-theme-switching *::before,
-        html.nk-theme-switching *::after {
+        html.nk-theme-switching *:not(.nk-theme-toggle):not(.nk-theme-toggle *),
+        html.nk-theme-switching *:not(.nk-theme-toggle):not(.nk-theme-toggle *)::before,
+        html.nk-theme-switching *:not(.nk-theme-toggle):not(.nk-theme-toggle *)::after {
             transition: none !important;
             animation: none !important;
         }
@@ -156,8 +164,12 @@
         }
 
         /* Accessible Focus & Interactive Affordance */
-        a, button, [role="button"], input[type="submit"], input[type="button"], input[type="checkbox"], input[type="radio"], select, label[for] {
+        a[href], button:not(:disabled), [role="button"], input[type="submit"]:not(:disabled), input[type="button"]:not(:disabled), input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled), select:not(:disabled), label[for] {
             cursor: pointer;
+        }
+
+        button:disabled, [aria-disabled="true"], input:disabled, select:disabled, textarea:disabled {
+            cursor: not-allowed;
         }
 
         :focus-visible {
@@ -224,6 +236,13 @@
             flex-wrap: nowrap;
         }
 
+        @media (max-width: 575.98px) {
+            .nk-navbar-row {
+                flex-wrap: wrap;
+                gap: 0.5rem;
+            }
+        }
+
         .nk-navbar-actions {
             display: flex;
             align-items: center;
@@ -258,61 +277,96 @@
             font-weight: 600;
         }
 
-        /* Navbar Account Pill */
+        /* Minimalist Navbar Profile Button */
         .nk-user-pill {
             display: inline-flex;
             align-items: center;
-            gap: 0.55rem;
-            padding: 0.3rem 0.65rem 0.3rem 0.35rem;
-            border: 1px solid var(--nk-border);
-            border-radius: 8px;
-            background-color: var(--nk-bg);
+            justify-content: center;
+            gap: 0.5rem;
+            height: 38px;
+            padding: 0 0.7rem 0 0.375rem;
+            border: 1px solid var(--nk-border-strong);
+            border-radius: 10px;
+            background-color: var(--nk-surface);
             text-decoration: none;
             color: var(--nk-ink);
-            transition: border-color 0.15s ease, background-color 0.15s ease;
+            transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.15s ease;
         }
 
-        .nk-user-pill:hover, .nk-user-pill.active {
+        .nk-user-pill:hover {
             border-color: var(--nk-blue);
-            background-color: var(--nk-blue-soft);
+            background-color: var(--nk-surface-subtle);
             color: var(--nk-ink);
+        }
+
+        .nk-user-pill:active {
+            transform: scale(0.97);
+        }
+
+        .nk-user-pill.active {
+            border-color: var(--nk-blue-border);
+            background-color: var(--nk-blue-soft);
+            color: var(--nk-blue);
         }
 
         .nk-user-avatar {
-            width: 28px;
-            height: 28px;
-            border-radius: 6px;
-            background-color: var(--nk-blue-soft);
-            color: var(--nk-blue);
-            border: 1px solid var(--nk-blue-border);
+            width: 26px;
+            height: 26px;
+            border-radius: 999px;
+            background-color: #E2E8F0;
+            color: #0F172A;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            font-size: 0.72rem;
+            font-size: 0.7rem;
             font-weight: 700;
+            letter-spacing: 0.02em;
             flex-shrink: 0;
+            transition: background-color 0.18s ease, color 0.18s ease;
         }
 
-        .nk-user-info {
-            display: flex;
-            flex-direction: column;
-            line-height: 1.15;
+        [data-theme="dark"] .nk-user-avatar {
+            background-color: #1E293B;
+            color: #F8FAFC;
+        }
+
+        .nk-user-pill.active .nk-user-avatar {
+            background-color: var(--nk-blue-btn);
+            color: #FFFFFF;
         }
 
         .nk-user-name {
-            font-size: 0.8rem;
-            font-weight: 600;
-            color: var(--nk-ink);
-            max-width: 140px;
+            font-size: 0.825rem;
+            font-weight: 500;
+            color: inherit;
+            max-width: 132px;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+            line-height: 1;
         }
 
-        .nk-user-sub {
-            font-size: 0.7rem;
+        .nk-user-pill.active .nk-user-name {
             font-weight: 600;
-            color: var(--nk-blue);
+        }
+
+        @media (max-width: 575.98px) {
+            .nk-user-pill {
+                width: 38px;
+                padding: 0;
+            }
+        }
+
+        @media (pointer: coarse) {
+            .nk-user-pill {
+                height: 44px;
+            }
+        }
+
+        @media (pointer: coarse) and (max-width: 575.98px) {
+            .nk-user-pill {
+                width: 44px;
+            }
         }
 
         /* Structural Page Header */
@@ -482,26 +536,142 @@
             color: #FFFFFF;
         }
 
+        .btn-nk-danger {
+            background-color: var(--nk-danger-btn);
+            color: #FFFFFF;
+            border: 1px solid var(--nk-danger-btn);
+            font-weight: 600;
+            font-size: 0.875rem;
+            padding: 0.55rem 1.1rem;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            text-decoration: none;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .btn-nk-danger:hover, .btn-nk-danger:focus {
+            background-color: var(--nk-danger-btn-hover);
+            border-color: var(--nk-danger-btn-hover);
+            color: #FFFFFF;
+        }
+
+        .btn-nk-danger:disabled,
+        .btn-nk-primary:disabled,
+        .btn-nk-secondary:disabled,
+        .btn-nk-teal:disabled {
+            opacity: 0.55;
+        }
+
+        .btn-nk-danger-outline {
+            background-color: var(--nk-surface);
+            color: var(--nk-rose-ink);
+            border: 1px solid var(--nk-rose-border);
+            font-weight: 600;
+            font-size: 0.875rem;
+            padding: 0.55rem 1rem;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            text-decoration: none;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .btn-nk-danger-outline:hover, .btn-nk-danger-outline:focus {
+            background-color: var(--nk-rose-bg);
+            border-color: var(--nk-rose-ink);
+            color: var(--nk-rose-ink);
+        }
+
         .nk-theme-toggle {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 0.4rem;
-            padding: 0.4rem 0.75rem;
-            border-radius: 8px;
+            width: 38px;
+            height: 38px;
+            padding: 0;
+            border-radius: 10px;
             border: 1px solid var(--nk-border-strong);
             background-color: var(--nk-surface);
-            color: var(--nk-ink);
-            font-size: 0.8rem;
-            font-weight: 600;
-            line-height: 1.2;
-            white-space: nowrap;
-            transition: background-color 0.15s ease, border-color 0.15s ease;
+            color: #1E3A8A;
+            flex-shrink: 0;
+            position: relative;
+            overflow: hidden;
+            transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease, color 0.25s ease;
+        }
+
+        [data-theme="dark"] .nk-theme-toggle {
+            color: #FCD34D;
         }
 
         .nk-theme-toggle:hover {
             background-color: var(--nk-surface-subtle);
             border-color: var(--nk-blue);
+        }
+
+        .nk-theme-toggle:active {
+            transform: scale(0.92);
+        }
+
+        @media (pointer: coarse) {
+            .nk-theme-toggle {
+                width: 44px;
+                height: 44px;
+            }
+        }
+
+        .nk-theme-toggle-stage {
+            position: relative;
+            width: 20px;
+            height: 20px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nk-theme-svg {
+            position: absolute;
+            inset: 0;
+            margin: auto;
+            width: 19px;
+            height: 19px;
+            transform-origin: center;
+            transition: transform 0.52s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.28s ease;
+            will-change: transform, opacity;
+        }
+
+        /* Light mode: Moon visible, Sun rotated away */
+        .nk-theme-svg-moon {
+            opacity: 1;
+            transform: rotate(0deg) scale(1);
+        }
+
+        .nk-theme-svg-sun {
+            opacity: 0;
+            transform: rotate(-180deg) scale(0.45);
+        }
+
+        .nk-theme-toggle:hover .nk-theme-svg-moon {
+            transform: rotate(-16deg) scale(1.06);
+        }
+
+        /* Dark mode: Sun visible, Moon rotated away */
+        [data-theme="dark"] .nk-theme-svg-moon {
+            opacity: 0;
+            transform: rotate(180deg) scale(0.45);
+        }
+
+        [data-theme="dark"] .nk-theme-svg-sun {
+            opacity: 1;
+            transform: rotate(0deg) scale(1);
+        }
+
+        [data-theme="dark"] .nk-theme-toggle:hover .nk-theme-svg-sun {
+            transform: rotate(22deg) scale(1.06);
         }
 
         /* Semantic Status Badges (Rectangular 6px radius, not floating pills) */
@@ -613,6 +783,65 @@
 
         .nk-table tbody tr:hover {
             background-color: var(--nk-surface-subtle);
+        }
+
+        .nk-table tbody tr.nk-row-blacklisted td:first-child {
+            box-shadow: inset 3px 0 0 var(--nk-rose-ink);
+        }
+
+        .nk-table tbody tr.nk-row-blacklisted {
+            background-color: var(--nk-row-danger-bg);
+        }
+
+        .nk-table tbody tr.nk-row-blacklisted:hover {
+            background-color: var(--nk-rose-bg);
+        }
+
+        .nk-blacklist-panel {
+            background-color: var(--nk-rose-bg);
+            color: var(--nk-rose-ink);
+            border: 1px solid var(--nk-rose-border);
+            border-left: 4px solid var(--nk-rose-ink);
+            border-radius: 8px;
+            padding: 0.75rem 0.9rem;
+        }
+
+        .nk-banner-danger {
+            border-left-color: var(--nk-rose-ink);
+            background-color: var(--nk-row-danger-bg);
+            border-color: var(--nk-rose-border);
+        }
+
+        .nk-reason-chip {
+            font-size: 0.78rem;
+            padding: 0.35rem 0.65rem;
+            border-radius: 6px;
+            border: 1px solid var(--nk-border-strong);
+            background-color: var(--nk-bg);
+            color: var(--nk-ink);
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .nk-reason-chip:hover {
+            border-color: var(--nk-rose-ink);
+            background-color: var(--nk-rose-bg);
+            color: var(--nk-rose-ink);
+        }
+
+        .facility-chip-btn {
+            font-size: 0.78rem;
+            padding: 0.3rem 0.65rem;
+            border-radius: 6px;
+            border: 1px solid var(--nk-border-strong);
+            background-color: var(--nk-bg);
+            color: var(--nk-ink);
+            transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .facility-chip-btn:hover {
+            border-color: var(--nk-blue);
+            color: var(--nk-blue);
+            background-color: var(--nk-blue-soft);
         }
 
         /* Form Controls */
@@ -743,18 +972,12 @@
     (function () {
         function syncToggleButtons(theme) {
             var isDark = theme === 'dark';
+            var nextLabel = isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap';
             var buttons = document.querySelectorAll('[data-nk-theme-toggle]');
             buttons.forEach(function (btn) {
                 btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
-                btn.setAttribute('aria-label', isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap');
-                var icon = btn.querySelector('[data-nk-theme-icon]');
-                var label = btn.querySelector('[data-nk-theme-label]');
-                if (icon) {
-                    icon.className = isDark ? 'bi bi-sun' : 'bi bi-moon-stars';
-                }
-                if (label) {
-                    label.textContent = isDark ? 'Terang' : 'Gelap';
-                }
+                btn.setAttribute('aria-label', nextLabel);
+                btn.setAttribute('title', nextLabel);
             });
         }
 

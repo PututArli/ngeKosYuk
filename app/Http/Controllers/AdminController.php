@@ -12,7 +12,9 @@ use App\Models\Voucher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -31,32 +33,20 @@ class AdminController extends Controller
         $totalPenyewa = (int) ($userStats->penyewa ?? 0);
 
         $totalKos = Kos::count();
+        $totalBlacklisted = Kos::diblacklist()->count();
 
-        $kamarStats = Kamar::selectRaw("
-            COUNT(*) as total,
-            COALESCE(SUM(CASE WHEN status = 'tersedia' THEN 1 ELSE 0 END), 0) as tersedia,
-            COALESCE(SUM(CASE WHEN status = 'terisi' THEN 1 ELSE 0 END), 0) as terisi
-        ")->first();
+        $kamarStats = Kamar::ringkasanStatus();
+        $totalKamar = $kamarStats['total'];
+        $kamarTersedia = $kamarStats['tersedia'];
+        $kamarTerisi = $kamarStats['terisi'];
 
-        $totalKamar = (int) ($kamarStats->total ?? 0);
-        $kamarTersedia = (int) ($kamarStats->tersedia ?? 0);
-        $kamarTerisi = (int) ($kamarStats->terisi ?? 0);
+        $sewaStats = Sewa::ringkasanStatus();
+        $sewaAktif = $sewaStats['disetujui'];
+        $sewaPending = $sewaStats['pending'];
 
-        $sewaStats = Sewa::selectRaw("
-            COALESCE(SUM(CASE WHEN status = 'disetujui' THEN 1 ELSE 0 END), 0) as aktif,
-            COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) as pending
-        ")->first();
-
-        $sewaAktif = (int) ($sewaStats->aktif ?? 0);
-        $sewaPending = (int) ($sewaStats->pending ?? 0);
-
-        $bayarStats = Pembayaran::selectRaw("
-            COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) as pending,
-            COALESCE(SUM(CASE WHEN status = 'diverifikasi' THEN jumlah ELSE 0 END), 0) as pendapatan
-        ")->first();
-
-        $pembayaranPending = (int) ($bayarStats->pending ?? 0);
-        $totalPendapatanPlatform = (int) ($bayarStats->pendapatan ?? 0);
+        $bayarStats = Pembayaran::ringkasanStatus();
+        $pembayaranPending = $bayarStats['pending'];
+        $totalPendapatanPlatform = $bayarStats['nominal'];
 
         $sewaTerbaru = Sewa::with(['penyewa', 'kamar.kos'])
             ->latest()
@@ -76,6 +66,7 @@ class AdminController extends Controller
             'totalPemilik',
             'totalPenyewa',
             'totalKos',
+            'totalBlacklisted',
             'totalKamar',
             'kamarTersedia',
             'kamarTerisi',
@@ -201,40 +192,58 @@ class AdminController extends Controller
     public function kos(Request $request): View
     {
         $totalKos = Kos::count();
+        $totalBlacklisted = Kos::diblacklist()->count();
+        $totalKosAktif = $totalKos - $totalBlacklisted;
 
-        $kamarStats = Kamar::selectRaw("
-            COUNT(*) as total,
-            COALESCE(SUM(CASE WHEN status = 'tersedia' THEN 1 ELSE 0 END), 0) as tersedia,
-            COALESCE(SUM(CASE WHEN status = 'terisi' THEN 1 ELSE 0 END), 0) as terisi
-        ")->first();
+        $kamarStats = Kamar::ringkasanStatus();
+        $totalKamar = $kamarStats['total'];
+        $totalTersedia = $kamarStats['tersedia'];
+        $totalTerisi = $kamarStats['terisi'];
 
-        $totalKamar = (int) ($kamarStats->total ?? 0);
-        $totalTersedia = (int) ($kamarStats->tersedia ?? 0);
-        $totalTerisi = (int) ($kamarStats->terisi ?? 0);
+        $query = Kos::with(['pemilik', 'kamars', 'blacklistedBy'])
+            ->withCount([
+                'kamars',
+                'sewas',
+                'ulasans',
+                'sewas as sewa_aktif_count' => fn ($q) => $q->where('status', 'disetujui'),
+                'sewas as sewa_pending_count' => fn ($q) => $q->where('status', 'pending'),
+            ]);
 
-        $query = Kos::with(['pemilik', 'kamars'])
-            ->withCount(['kamars', 'sewas', 'ulasans']);
-
-        if ($request->filled('tipe_kos')) {
+        if ($request->filled('tipe_kos') && in_array($request->input('tipe_kos'), ['putra', 'putri', 'campur'], true)) {
             $query->where('tipe_kos', $request->input('tipe_kos'));
         }
 
+        if ($request->input('status') === 'blacklist') {
+            $query->diblacklist();
+        } elseif ($request->input('status') === 'aktif') {
+            $query->tidakDiblacklist();
+        }
+
         if ($request->filled('q')) {
-            $keyword = $request->input('q');
+            $keyword = trim((string) $request->input('q'));
             $query->where(function ($q) use ($keyword) {
                 $q->where('nama_kos', 'like', "%{$keyword}%")
                     ->orWhere('alamat', 'like', "%{$keyword}%")
+                    ->orWhere('alasan_blacklist', 'like', "%{$keyword}%")
                     ->orWhereHas('pemilik', function ($p) use ($keyword) {
                         $p->where('name', 'like', "%{$keyword}%");
                     });
             });
         }
 
-        $daftarKos = $query->latest()->paginate(10)->withQueryString();
+        if ($request->input('status') === 'blacklist') {
+            $query->orderByDesc('blacklisted_at')->latest();
+        } else {
+            $query->latest();
+        }
+
+        $daftarKos = $query->paginate(10)->withQueryString();
 
         return view('admin.kos.index', compact(
             'daftarKos',
             'totalKos',
+            'totalKosAktif',
+            'totalBlacklisted',
             'totalKamar',
             'totalTersedia',
             'totalTerisi'
@@ -261,25 +270,15 @@ class AdminController extends Controller
     {
         $tab = $request->input('tab', 'sewa');
 
-        $sewaStats = Sewa::selectRaw("
-            COUNT(*) as total,
-            COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) as pending,
-            COALESCE(SUM(CASE WHEN status = 'disetujui' THEN 1 ELSE 0 END), 0) as aktif
-        ")->first();
+        $sewaStats = Sewa::ringkasanStatus();
+        $totalSewa = $sewaStats['total'];
+        $sewaPending = $sewaStats['pending'];
+        $sewaAktif = $sewaStats['disetujui'];
 
-        $totalSewa = (int) ($sewaStats->total ?? 0);
-        $sewaPending = (int) ($sewaStats->pending ?? 0);
-        $sewaAktif = (int) ($sewaStats->aktif ?? 0);
-
-        $bayarStats = Pembayaran::selectRaw("
-            COUNT(*) as total,
-            COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) as pending,
-            COALESCE(SUM(CASE WHEN status = 'diverifikasi' THEN jumlah ELSE 0 END), 0) as lunas
-        ")->first();
-
-        $totalPembayaran = (int) ($bayarStats->total ?? 0);
-        $bayarPending = (int) ($bayarStats->pending ?? 0);
-        $totalNominalLunas = (int) ($bayarStats->lunas ?? 0);
+        $bayarStats = Pembayaran::ringkasanStatus();
+        $totalPembayaran = $bayarStats['total'];
+        $bayarPending = $bayarStats['pending'];
+        $totalNominalLunas = $bayarStats['nominal'];
 
         $sewas = null;
         $pembayarans = null;
@@ -444,6 +443,82 @@ class AdminController extends Controller
             'diskon' => $diskon,
             'total_akhir' => max(1, $jumlah - $diskon),
         ];
+    public function blacklistKos(Request $request, Kos $kos): RedirectResponse
+    {
+        if ($kos->is_blacklisted) {
+            return redirect()->back()
+                ->with('info', "Properti {$kos->nama_kos} sudah berstatus diblacklist.");
+        }
+
+        $validator = Validator::make(
+            $request->all(),
+            [
+                'alasan_blacklist' => ['required', 'string', 'min:5', 'max:1000'],
+                'tolak_sewa_pending' => ['nullable', 'boolean'],
+            ],
+            [
+                'alasan_blacklist.required' => 'Alasan blacklist wajib diisi agar pemilik kos mengetahui penyebab penonaktifan.',
+                'alasan_blacklist.min' => 'Alasan blacklist minimal 5 karakter.',
+                'alasan_blacklist.max' => 'Alasan blacklist maksimal 1000 karakter.',
+            ]
+        );
+
+        if ($validator->fails()) {
+            return redirect()->back()
+                ->withErrors($validator, 'blacklist')
+                ->withInput()
+                ->with('blacklist_kos_id', $kos->id);
+        }
+
+        $validated = $validator->validated();
+        $alasan = trim($validated['alasan_blacklist']);
+        $tolakPending = $request->boolean('tolak_sewa_pending');
+        $ditolakCount = 0;
+
+        DB::transaction(function () use ($kos, $alasan, $tolakPending, &$ditolakCount) {
+            $kos->update([
+                'is_blacklisted' => true,
+                'alasan_blacklist' => $alasan,
+                'blacklisted_at' => now(),
+                'blacklisted_by' => Auth::id(),
+            ]);
+
+            if ($tolakPending) {
+                $pendingSewas = $kos->sewas()->where('status', 'pending')->get();
+                foreach ($pendingSewas as $sewa) {
+                    $sewa->update([
+                        'status' => 'ditolak',
+                        'catatan' => $sewa->appendCatatan('[Ditolak otomatis oleh sistem: properti kos diblacklist admin]'),
+                    ]);
+                    $ditolakCount++;
+                }
+            }
+        });
+
+        $pesan = "Properti {$kos->nama_kos} berhasil diblacklist dan disembunyikan dari katalog publik.";
+        if ($ditolakCount > 0) {
+            $pesan .= " {$ditolakCount} pengajuan sewa menunggu ditolak otomatis.";
+        }
+
+        return redirect()->back()->with('success', $pesan);
+    }
+
+    public function pulihkanKos(Kos $kos): RedirectResponse
+    {
+        if (! $kos->is_blacklisted) {
+            return redirect()->back()
+                ->with('info', "Properti {$kos->nama_kos} saat ini sudah aktif dan tidak diblacklist.");
+        }
+
+        $kos->update([
+            'is_blacklisted' => false,
+            'alasan_blacklist' => null,
+            'blacklisted_at' => null,
+            'blacklisted_by' => null,
+        ]);
+
+        return redirect()->back()
+            ->with('success', "Blacklist properti {$kos->nama_kos} berhasil dicabut. Properti kini kembali tampil di katalog.");
     }
 }
 

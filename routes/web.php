@@ -44,6 +44,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     Route::get('/kos', [AdminController::class, 'kos'])->name('kos.index');
     Route::delete('/kos/{kos}', [AdminController::class, 'destroyKos'])->name('kos.destroy');
+    Route::patch('/kos/{kos}/blacklist', [AdminController::class, 'blacklistKos'])->name('kos.blacklist');
+    Route::patch('/kos/{kos}/pulihkan', [AdminController::class, 'pulihkanKos'])->name('kos.pulihkan');
 
     Route::get('/transaksi', [AdminController::class, 'transaksi'])->name('transaksi.index');
     Route::get('/pembayaran/{pembayaran}/kwitansi', [AdminController::class, 'kwitansi'])->name('pembayaran.kwitansi');
