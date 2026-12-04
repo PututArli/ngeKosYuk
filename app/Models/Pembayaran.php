@@ -17,7 +17,9 @@ class Pembayaran extends Model
      */
     protected $fillable = [
         'sewa_id',
+        'voucher_id',
         'jumlah',
+        'diskon',
         'metode_pembayaran',
         'bukti_pembayaran',
         'status',
@@ -32,6 +34,7 @@ class Pembayaran extends Model
     {
         return [
             'jumlah' => 'integer',
+            'diskon' => 'integer',
             'tanggal_bayar' => 'date',
             'metode_pembayaran' => 'string',
             'status' => 'string',
@@ -44,6 +47,14 @@ class Pembayaran extends Model
     public function sewa(): BelongsTo
     {
         return $this->belongsTo(Sewa::class);
+    }
+
+    /**
+     * Voucher yang digunakan pada pembayaran ini.
+     */
+    public function voucher(): BelongsTo
+    {
+        return $this->belongsTo(Voucher::class);
     }
 
     /**

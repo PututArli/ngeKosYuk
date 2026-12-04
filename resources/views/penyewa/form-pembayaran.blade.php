@@ -196,7 +196,27 @@
                 </div>
 
                 <div class="mb-3">
-                    <label for="bukti_pembayaran" class="form-label">3. Unggah Bukti Pembayaran (JPG / PNG / PDF, maks. 2MB)</label>
+                    <label for="kode_voucher" class="form-label">3. Kode Voucher Diskon (Opsional)</label>
+                    <div class="input-group">
+                        <input type="text"
+                               id="kode_voucher"
+                               name="kode_voucher"
+                               class="form-control font-mono text-uppercase @error('kode_voucher') is-invalid @enderror"
+                               placeholder="Masukkan kode voucher, misal: HEMAT10"
+                               value="{{ old('kode_voucher') }}"
+                               maxlength="30">
+                        <button type="button" id="btnCekVoucher" class="btn-nk-secondary">
+                            Terapkan
+                        </button>
+                    </div>
+                    <div id="voucherFeedback" class="small mt-1" aria-live="polite"></div>
+                    @error('kode_voucher')
+                        <div class="text-danger small mt-1">{{ $message }}</div>
+                    @enderror
+                </div>
+
+                <div class="mb-3">
+                    <label for="bukti_pembayaran" class="form-label">4. Unggah Bukti Pembayaran (JPG / PNG / PDF, maks. 2MB)</label>
                     <input type="file"
                            id="bukti_pembayaran"
                            name="bukti_pembayaran"
@@ -262,6 +282,10 @@
                         <span class="text-secondary">Sudah Terverifikasi (Lunas)</span>
                         <strong class="font-mono" style="color: var(--nk-teal);">Rp {{ number_format($totalTerbayar, 0, ',', '.') }}</strong>
                     </div>
+                    <div id="rowDiskonVoucher" class="d-flex justify-content-between mb-2 d-none">
+                        <span class="text-secondary">Potongan Voucher</span>
+                        <strong class="font-mono text-success" id="labelDiskonVoucher">- Rp 0</strong>
+                    </div>
                     @if($totalMenunggu > 0)
                         <div class="d-flex justify-content-between">
                             <span class="text-secondary">Menunggu Konfirmasi</span>
@@ -272,7 +296,7 @@
 
                 <div class="d-flex justify-content-between align-items-baseline">
                     <span class="small fw-semibold">Sisa Tagihan</span>
-                    <strong class="font-mono fs-5" style="color: var(--nk-blue);">
+                    <strong id="labelSisaTagihan" class="font-mono fs-5" style="color: var(--nk-blue);">
                         Rp {{ number_format($sisaTagihan, 0, ',', '.') }}
                     </strong>
                 </div>
@@ -331,6 +355,71 @@ document.addEventListener('DOMContentLoaded', function () {
             } else {
                 previewBox.classList.add('d-none');
             }
+        });
+    }
+
+    const voucherInput = document.getElementById('kode_voucher');
+    const btnCekVoucher = document.getElementById('btnCekVoucher');
+    const voucherFeedback = document.getElementById('voucherFeedback');
+    const rowDiskon = document.getElementById('rowDiskonVoucher');
+    const labelDiskon = document.getElementById('labelDiskonVoucher');
+    const labelSisaTagihan = document.getElementById('labelSisaTagihan');
+    const sisaTagihanAsli = {{ (int) $sisaTagihan }};
+
+    function resetSisaTagihan() {
+        rowDiskon.classList.add('d-none');
+        if (labelSisaTagihan) {
+            labelSisaTagihan.textContent = 'Rp ' + sisaTagihanAsli.toLocaleString('id-ID');
+        }
+    }
+
+    if (btnCekVoucher && voucherInput && amountInput) {
+        btnCekVoucher.addEventListener('click', function () {
+            const kode = voucherInput.value.trim();
+            const jumlah = parseInt(amountInput.value || '0', 10);
+
+            if (!kode) {
+                voucherFeedback.textContent = 'Masukkan kode voucher terlebih dahulu.';
+                voucherFeedback.style.color = 'var(--nk-rose-ink)';
+                resetSisaTagihan();
+                return;
+            }
+
+            fetch('{{ route('penyewa.pembayaran.cek-voucher') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({ kode_voucher: kode, jumlah: jumlah })
+            })
+            .then(function (res) {
+                return res.json().then(function (data) {
+                    return { ok: res.ok, data: data };
+                });
+            })
+            .then(function (result) {
+                if (result.ok && result.data.valid) {
+                    const diskon = Number(result.data.diskon || 0);
+                    const sisaAkhir = Math.max(0, sisaTagihanAsli - diskon);
+                    voucherFeedback.textContent = result.data.message + ' Total bayar menjadi Rp ' + Number(result.data.total_akhir).toLocaleString('id-ID') + '.';
+                    voucherFeedback.style.color = 'var(--nk-emerald-ink)';
+                    labelDiskon.textContent = '- Rp ' + diskon.toLocaleString('id-ID');
+                    rowDiskon.classList.remove('d-none');
+                    if (labelSisaTagihan) {
+                        labelSisaTagihan.textContent = 'Rp ' + sisaAkhir.toLocaleString('id-ID');
+                    }
+                } else {
+                    voucherFeedback.textContent = (result.data && result.data.message) ? result.data.message : 'Kode voucher tidak valid.';
+                    voucherFeedback.style.color = 'var(--nk-rose-ink)';
+                    resetSisaTagihan();
+                }
+            })
+            .catch(function () {
+                voucherFeedback.textContent = 'Gagal memeriksa kode voucher.';
+                voucherFeedback.style.color = 'var(--nk-rose-ink)';
+            });
         });
     }
 });

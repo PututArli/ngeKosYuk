@@ -262,6 +262,21 @@ class PenyewaController extends Controller
     }
 
     /**
+     * Cek validitas kode voucher secara langsung (AJAX).
+     */
+    public function cekVoucher(Request $request)
+    {
+        $validated = $request->validate([
+            'kode_voucher' => 'required|string|max:30',
+            'jumlah' => 'required|integer|min:1',
+        ]);
+
+        $result = AdminController::evaluateVoucher($validated['kode_voucher'], (int) $validated['jumlah']);
+
+        return response()->json($result, $result['valid'] ? 200 : 422);
+    }
+
+    /**
      * Menyimpan pembayaran dengan upload bukti.
      */
     public function bayar(Request $request)
@@ -273,6 +288,7 @@ class PenyewaController extends Controller
             'bukti_pembayaran' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:2048',
             'tanggal_bayar' => 'required|date',
             'keterangan' => 'nullable|string|max:1000',
+            'kode_voucher' => 'nullable|string|max:30',
         ]);
 
         // Pastikan sewa milik penyewa yang sedang login dan sudah disetujui
@@ -281,6 +297,25 @@ class PenyewaController extends Controller
             ->where('status', 'disetujui')
             ->firstOrFail();
 
+        $jumlahAkhir = (int) $validated['jumlah'];
+        $voucherId = null;
+        $diskon = 0;
+        $keterangan = $validated['keterangan'] ?? '';
+
+        if (! empty($validated['kode_voucher'])) {
+            $hasilVoucher = AdminController::evaluateVoucher($validated['kode_voucher'], $jumlahAkhir);
+            if (! $hasilVoucher['valid']) {
+                return back()->withInput()->withErrors(['kode_voucher' => $hasilVoucher['message']]);
+            }
+
+            $voucherId = $hasilVoucher['voucher_id'];
+            $diskon = $hasilVoucher['diskon'];
+            $jumlahAkhir = $hasilVoucher['total_akhir'];
+            $kodeUpper = strtoupper(trim($validated['kode_voucher']));
+            $infoDiskon = '[Voucher: '.$kodeUpper.' (-Rp '.number_format($diskon, 0, ',', '.').')]';
+            $keterangan = trim($keterangan ? $keterangan.' '.$infoDiskon : $infoDiskon);
+        }
+
         $buktiPath = null;
         if ($request->hasFile('bukti_pembayaran')) {
             $buktiPath = $request->file('bukti_pembayaran')->store('bukti_pembayaran', 'public');
@@ -288,12 +323,14 @@ class PenyewaController extends Controller
 
         $pembayaran = Pembayaran::create([
             'sewa_id' => $sewa->id,
-            'jumlah' => $validated['jumlah'],
+            'voucher_id' => $voucherId,
+            'jumlah' => $jumlahAkhir,
+            'diskon' => $diskon,
             'metode_pembayaran' => $validated['metode_pembayaran'],
             'bukti_pembayaran' => $buktiPath,
             'status' => 'pending',
             'tanggal_bayar' => $validated['tanggal_bayar'],
-            'keterangan' => $validated['keterangan'],
+            'keterangan' => $keterangan !== '' ? $keterangan : null,
         ]);
 
         return redirect(url('/penyewa/pembayaran'))
